@@ -101,7 +101,7 @@ st.markdown(
     .main .block-container {
         max-width: 52rem;
         margin: 0 auto;
-        padding-top: 1.5rem;
+        padding-top: 3.5rem;
         padding-bottom: 7.5rem;
     }
 
@@ -109,7 +109,7 @@ st.markdown(
         .main .block-container {
             padding-left: 1rem;
             padding-right: 1rem;
-            padding-top: 1rem;
+            padding-top: 3.5rem;
             padding-bottom: 6.5rem;
         }
     }
@@ -218,26 +218,43 @@ st.markdown(
         border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
     }
 
-    /* Sidebar toggle button (Always visible, high contrast) */
-    [data-testid="stSidebarCollapsedControl"] {
+    /* Top Header & Sidebar Toggle Visibility */
+    header[data-testid="stHeader"] {
+        background: transparent !important;
+        visibility: visible !important;
+        display: block !important;
+        height: 3.5rem !important;
+        z-index: 100 !important;
+    }
+    header [data-testid="stHeaderActionElements"] {
+        visibility: visible !important;
         display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: #1e1f24 !important;
-        border: 1px solid rgba(99, 102, 241, 0.3) !important;
+    }
+
+    /* Sidebar native toggle button */
+    [data-testid="stSidebarCollapsedControl"],
+    [data-testid="collapsedControl"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        position: fixed !important;
+        top: 0.75rem !important;
+        left: 0.75rem !important;
+        z-index: 999999 !important;
+        background: #1e1f28 !important;
+        border: 1px solid rgba(99, 102, 241, 0.4) !important;
         border-radius: 10px !important;
         padding: 6px 10px !important;
-        margin-left: 0.6rem !important;
-        margin-top: 0.6rem !important;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
-        z-index: 99999 !important;
         transition: all 0.2s ease-in-out !important;
     }
-    [data-testid="stSidebarCollapsedControl"]:hover {
-        background: #2b2c34 !important;
+    [data-testid="stSidebarCollapsedControl"]:hover,
+    [data-testid="collapsedControl"]:hover {
+        background: #2b2c3a !important;
         border-color: #818cf8 !important;
     }
-    [data-testid="stSidebarCollapsedControl"] svg {
+    [data-testid="stSidebarCollapsedControl"] svg,
+    [data-testid="collapsedControl"] svg {
         fill: #e5e7eb !important;
         stroke: #e5e7eb !important;
     }
@@ -259,11 +276,10 @@ st.markdown(
         opacity: 0.55 !important;
     }
 
-    /* 8. Hide Streamlit Chrome */
+    /* 8. Hide Streamlit Chrome (Only deploy button and three dots menu) */
     #MainMenu { visibility: hidden !important; display: none !important; }
     footer, [data-testid="stFooter"] { visibility: hidden !important; display: none !important; }
     .stDeployButton, .stAppDeployButton { display: none !important; }
-    [data-testid="stToolbar"] { display: none !important; }
     .viewerBadge_container__1QSob,
     [class*="viewerBadge"],
     [data-testid="manage-app-button"],
@@ -739,19 +755,98 @@ st.html(
         }
         scrollDown();
 
-        // Auto-expand left drawer / sidebar on desktop if currently collapsed
-        function ensureDrawerOpenOnDesktop() {
-            if (window.innerWidth >= 992) {
-                var collapseBtn = document.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
-                                  document.querySelector('button[aria-label="Open sidebar"]') ||
-                                  document.querySelector('[data-testid="collapsedControl"]');
-                if (collapseBtn) {
-                    collapseBtn.click();
+        // Helper to get parent Streamlit document
+        function getParentDoc() {
+            try {
+                if (window.parent && window.parent.document && window.parent.document !== document) {
+                    return window.parent.document;
+                }
+            } catch(e) {}
+            return document;
+        }
+
+        // Auto-expand left drawer / sidebar if currently collapsed
+        function ensureDrawerOpen() {
+            var pDoc = getParentDoc();
+            var sidebar = pDoc.querySelector('[data-testid="stSidebar"]');
+            var isCollapsed = !sidebar || sidebar.getAttribute('aria-expanded') === 'false' || sidebar.clientWidth < 50;
+            if (isCollapsed) {
+                var expandBtn = pDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
+                                pDoc.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
+                                pDoc.querySelector('button[aria-label="Open sidebar"]') ||
+                                pDoc.querySelector('[data-testid="collapsedControl"]');
+                if (expandBtn) {
+                    expandBtn.click();
                 }
             }
         }
-        setTimeout(ensureDrawerOpenOnDesktop, 150);
-        setTimeout(ensureDrawerOpenOnDesktop, 500);
+        setTimeout(ensureDrawerOpen, 100);
+        setTimeout(ensureDrawerOpen, 350);
+        setTimeout(ensureDrawerOpen, 800);
+
+        // Inject permanent high-visibility floating toggle button into parent window
+        function injectDrawerButton() {
+            var pDoc = getParentDoc();
+            if (pDoc.getElementById('custom-floating-drawer-toggle')) return;
+
+            var btn = pDoc.createElement('button');
+            btn.id = 'custom-floating-drawer-toggle';
+            btn.innerHTML = '<span style="font-size:1.1rem; line-height:1;">☰</span> <span style="font-weight:600; font-size:0.84rem; letter-spacing:0.02em;">Menu &amp; Papers</span>';
+            btn.style.cssText = [
+                'position: fixed !important',
+                'top: 10px !important',
+                'left: 14px !important',
+                'z-index: 9999999 !important',
+                'display: flex !important',
+                'align-items: center !important',
+                'gap: 8px !important',
+                'background: #1e1f2b !important',
+                'color: #f3f4f6 !important',
+                'border: 1px solid rgba(99, 102, 241, 0.45) !important',
+                'border-radius: 9999px !important',
+                'padding: 7px 16px !important',
+                'cursor: pointer !important',
+                'box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important',
+                'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important',
+                'transition: all 0.2s ease-in-out !important'
+            ].join(';');
+
+            btn.onmouseover = function() {
+                btn.style.background = '#2e3044';
+                btn.style.borderColor = '#818cf8';
+                btn.style.transform = 'translateY(-1px)';
+            };
+            btn.onmouseout = function() {
+                btn.style.background = '#1e1f2b';
+                btn.style.borderColor = 'rgba(99, 102, 241, 0.45)';
+                btn.style.transform = 'none';
+            };
+
+            btn.onclick = function() {
+                var collapseBtn = pDoc.querySelector('[data-testid="stSidebarCollapseButton"] button') ||
+                                  pDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
+                                  pDoc.querySelector('button[aria-label="Close sidebar"]');
+                var expandBtn = pDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
+                                pDoc.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
+                                pDoc.querySelector('button[aria-label="Open sidebar"]') ||
+                                pDoc.querySelector('[data-testid="collapsedControl"]');
+
+                var sidebar = pDoc.querySelector('[data-testid="stSidebar"]');
+                var isOpen = sidebar && sidebar.getAttribute('aria-expanded') === 'true' && sidebar.clientWidth > 50;
+
+                if (isOpen && collapseBtn) {
+                    collapseBtn.click();
+                } else if (expandBtn) {
+                    expandBtn.click();
+                } else if (collapseBtn) {
+                    collapseBtn.click();
+                }
+            };
+
+            pDoc.body.appendChild(btn);
+        }
+        setTimeout(injectDrawerButton, 100);
+        setTimeout(injectDrawerButton, 500);
 
         function removeCloudBadges() {
             var selectors = [

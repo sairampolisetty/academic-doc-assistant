@@ -97,101 +97,100 @@ st.markdown(
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
-    /* 2. Main Centered Chat Container (Responsive like ChatGPT & Gemini) */
+    /* 2. Main Centered Chat Container (Compact, Modern & Gap-Free) */
     .main .block-container {
-        max-width: 52rem;
+        max-width: 48rem;
         margin: 0 auto;
-        padding-top: 3.5rem;
-        padding-bottom: 7.5rem;
+        padding-top: 1rem !important;
+        padding-bottom: 5.5rem !important;
     }
 
     @media (max-width: 768px) {
         .main .block-container {
-            padding-left: 1rem;
-            padding-right: 1rem;
-            padding-top: 3.5rem;
-            padding-bottom: 6.5rem;
+            padding-left: 0.85rem !important;
+            padding-right: 0.85rem !important;
+            padding-top: 1rem !important;
+            padding-bottom: 5.5rem !important;
         }
     }
 
-    /* 3. Hero Branding & Gradient Typography */
+    /* 3. Hero Branding & Typography */
     .hero-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         background: rgba(99, 102, 241, 0.12);
-        border: 1px solid rgba(99, 102, 241, 0.3);
+        border: 1px solid rgba(99, 102, 241, 0.25);
         border-radius: 9999px;
-        padding: 5px 14px;
-        font-size: 0.78rem;
+        padding: 3px 10px;
+        font-size: 0.72rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         color: #a5b4fc;
-        margin-bottom: 1.25rem;
+        margin-bottom: 0.35rem;
     }
     .hero-title {
-        font-size: 2.6rem;
+        font-size: 2.1rem;
         font-weight: 800;
-        letter-spacing: -0.035em;
+        letter-spacing: -0.03em;
         line-height: 1.15;
         background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.3rem;
     }
     .hero-sub {
-        font-size: 1.05rem;
+        font-size: 0.92rem;
         color: #94a3b8;
-        line-height: 1.6;
-        max-width: 38rem;
-        margin: 0 auto 2.2rem auto;
+        line-height: 1.45;
+        max-width: 36rem;
+        margin: 0 auto 0.95rem auto;
     }
 
     @media (max-width: 768px) {
-        .hero-title { font-size: 1.85rem; }
-        .hero-sub { font-size: 0.92rem; margin-bottom: 1.5rem; }
+        .hero-title { font-size: 1.6rem; }
+        .hero-sub { font-size: 0.85rem; margin-bottom: 0.75rem; }
     }
 
-    /* 4. Showcase Feature Cards Grid */
+    /* 4. Showcase Feature Cards Grid (Compact & Proportional) */
     .feature-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 1rem;
-        margin-bottom: 2rem;
+        gap: 0.65rem;
+        margin-bottom: 0.85rem;
     }
     @media (max-width: 640px) {
         .feature-grid {
             grid-template-columns: 1fr;
-            gap: 0.75rem;
+            gap: 0.5rem;
         }
     }
     .feature-card {
         background: rgba(255, 255, 255, 0.025);
         border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 14px;
-        padding: 1.1rem 1.25rem;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 12px;
+        padding: 0.75rem 0.95rem;
+        transition: all 0.15s ease;
         text-align: left;
     }
     .feature-card:hover {
         background: rgba(255, 255, 255, 0.04);
         border-color: rgba(99, 102, 241, 0.35);
-        transform: translateY(-2px);
     }
     .feature-icon {
-        font-size: 1.35rem;
-        margin-bottom: 0.5rem;
+        font-size: 1.15rem;
+        margin-bottom: 0.25rem;
     }
     .feature-heading {
-        font-size: 0.95rem;
+        font-size: 0.88rem;
         font-weight: 600;
         color: #f3f4f6;
-        margin-bottom: 0.35rem;
+        margin-bottom: 0.18rem;
     }
     .feature-desc {
-        font-size: 0.82rem;
+        font-size: 0.76rem;
         color: #9ca3af;
-        line-height: 1.5;
+        line-height: 1.35;
     }
 
     /* 5. Custom Button Styling */
@@ -218,17 +217,25 @@ st.markdown(
         border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
     }
 
-    /* Top Header & Sidebar Toggle Visibility */
+    /* Header (Zero vertical space overhead) */
     header[data-testid="stHeader"] {
         background: transparent !important;
         visibility: visible !important;
         display: block !important;
-        height: 3.5rem !important;
+        height: 1.5rem !important;
+        min-height: 1.5rem !important;
         z-index: 100 !important;
     }
     header [data-testid="stHeaderActionElements"] {
         visibility: visible !important;
         display: flex !important;
+    }
+
+    /* Compact Sidebar Drawer */
+    [data-testid="stSidebarContent"] {
+        padding-top: 0.75rem !important;
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
     }
 
     /* Sidebar native toggle button */
@@ -238,13 +245,13 @@ st.markdown(
         visibility: visible !important;
         opacity: 1 !important;
         position: fixed !important;
-        top: 0.75rem !important;
-        left: 0.75rem !important;
+        top: 0.6rem !important;
+        left: 0.6rem !important;
         z-index: 999999 !important;
         background: #1e1f28 !important;
         border: 1px solid rgba(99, 102, 241, 0.4) !important;
         border-radius: 10px !important;
-        padding: 6px 10px !important;
+        padding: 5px 9px !important;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
         transition: all 0.2s ease-in-out !important;
     }
@@ -371,11 +378,11 @@ with st.sidebar:
     # App Logo and Title
     st.markdown(
         """
-        <div style='display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;'>
-            <div style='background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);'>🎓</div>
+        <div style='display: flex; align-items: center; gap: 9px; margin-bottom: 0.65rem;'>
+            <div style='background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 8px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);'>🎓</div>
             <div>
-                <div style='font-weight: 700; font-size: 1.05rem; color: #f3f4f6; letter-spacing: -0.02em;'>Academic AI</div>
-                <div style='font-size: 0.72rem; color: #a5b4fc; font-weight: 600;'>GROUNDED RAG ASSISTANT</div>
+                <div style='font-weight: 700; font-size: 0.95rem; color: #f3f4f6; letter-spacing: -0.02em;'>Academic AI</div>
+                <div style='font-size: 0.68rem; color: #a5b4fc; font-weight: 600;'>GROUNDED RAG ASSISTANT</div>
             </div>
         </div>
         """,
@@ -390,19 +397,18 @@ with st.sidebar:
         st.session_state.is_generating = False
         st.rerun()
 
-    st.markdown("<div style='height: 0.35rem;'></div>", unsafe_allow_html=True)
-    st.divider()
+    st.markdown("<div style='height: 1px; background: rgba(255,255,255,0.08); margin: 0.6rem 0;'></div>", unsafe_allow_html=True)
 
     # Document Upload & Management Section
-    st.markdown("<div style='font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.6rem;'>Documents & Papers</div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.4rem;'>Documents & Papers</div>", unsafe_allow_html=True)
 
     if st.session_state.active_docs:
         doc_name = st.session_state.active_docs[0]
         st.markdown(
             f"""
-            <div style='background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 0.8rem; margin-bottom: 0.75rem;'>
-                <div style='font-size: 0.88rem; font-weight: 600; color: #f3f4f6; margin-bottom: 0.25rem; word-break: break-all;'>📄 {doc_name}</div>
-                <div style='display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; color: #9ca3af;'>
+            <div style='background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem;'>
+                <div style='font-size: 0.84rem; font-weight: 600; color: #f3f4f6; margin-bottom: 0.15rem; word-break: break-all;'>📄 {doc_name}</div>
+                <div style='display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: #9ca3af;'>
                     <span>{len(st.session_state.chunks)} passages</span>
                     <span style='color: #34d399; font-weight: 600;'>● Active</span>
                 </div>
@@ -419,7 +425,7 @@ with st.sidebar:
     else:
         st.markdown(
             """
-            <div style='font-size: 0.84rem; color: #9ca3af; margin-bottom: 0.75rem;'>
+            <div style='font-size: 0.8rem; color: #9ca3af; margin-bottom: 0.5rem;'>
                 Upload your research paper or try the built-in landmark paper:
             </div>
             """,
@@ -432,7 +438,6 @@ with st.sidebar:
                 if load_sample_document(api_key):
                     st.rerun()
 
-        st.markdown("<div style='height: 0.25rem;'></div>", unsafe_allow_html=True)
         sidebar_upload = st.file_uploader(
             "Upload your PDF",
             type=["pdf"],
@@ -447,15 +452,15 @@ with st.sidebar:
 
     # Recent Inquiries (ChatGPT Sidebar History)
     if st.session_state.recent_queries:
-        st.divider()
-        st.markdown("<div style='font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.5rem;'>Recent Inquiries</div>", unsafe_allow_html=True)
+        st.markdown("<div style='height: 1px; background: rgba(255,255,255,0.08); margin: 0.6rem 0;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.4rem;'>Recent Inquiries</div>", unsafe_allow_html=True)
         for q in reversed(st.session_state.recent_queries[-5:]):
-            short_q = q[:30] + ("..." if len(q) > 30 else "")
+            short_q = q[:28] + ("..." if len(q) > 28 else "")
             if st.button(f"💬 {short_q}", key=f"hist_{hash(q)}", use_container_width=True):
                 st.session_state.pending_prompt = q
                 st.rerun()
 
-    st.divider()
+    st.markdown("<div style='height: 1px; background: rgba(255,255,255,0.08); margin: 0.6rem 0;'></div>", unsafe_allow_html=True)
 
     # Settings
     with st.expander("⚙️ Retrieval Settings"):
@@ -527,7 +532,7 @@ if st.session_state.active_docs:
 if not st.session_state.messages and not st.session_state.get("is_generating"):
     st.markdown(
         """
-        <div style='text-align: center; padding: 1.5rem 0.5rem 1rem 0.5rem;'>
+        <div style='text-align: center; padding: 0.2rem 0 0.4rem 0;'>
             <div class='hero-badge'>
                 <span>✨</span> NEXT-GENERATION SCIENTIFIC RAG
             </div>
@@ -566,8 +571,8 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
     if not st.session_state.chunks:
         st.markdown(
             """
-            <div style='background: rgba(99, 102, 241, 0.05); border: 1px dashed rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 1rem 1.25rem; text-align: center; margin-bottom: 1.5rem;'>
-                <span style='font-size: 0.88rem; color: #cbd5e1;'>
+            <div style='background: rgba(99, 102, 241, 0.05); border: 1px dashed rgba(99, 102, 241, 0.25); border-radius: 10px; padding: 0.5rem 0.9rem; text-align: center; margin-bottom: 0.75rem;'>
+                <span style='font-size: 0.82rem; color: #cbd5e1;'>
                     👈 <strong>To start:</strong> Open the left drawer to <strong>Load the sample paper</strong> or <strong>upload any PDF</strong>.
                 </span>
             </div>
@@ -575,7 +580,7 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
             unsafe_allow_html=True,
         )
     else:
-        st.markdown("<div style='font-size: 0.84rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.75rem;'>Try asking a research question:</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.5rem;'>Try asking a research question:</div>", unsafe_allow_html=True)
         col_s1, col_s2 = st.columns(2)
         with col_s1:
             if st.button("📐 Mathematical formulation of attention", use_container_width=True):
@@ -844,6 +849,15 @@ st.html(
             };
 
             pDoc.body.appendChild(btn);
+
+            // Hide toggle button when sidebar is already open
+            function syncVisibility() {
+                var s = pDoc.querySelector('[data-testid="stSidebar"]');
+                var open = s && s.getAttribute('aria-expanded') === 'true' && s.clientWidth > 50;
+                btn.style.setProperty('display', open ? 'none' : 'flex', 'important');
+            }
+            syncVisibility();
+            setInterval(syncVisibility, 250);
         }
         setTimeout(injectDrawerButton, 100);
         setTimeout(injectDrawerButton, 500);

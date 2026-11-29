@@ -1,7 +1,8 @@
 """
 Academic Document Assistant.
 A clean, unique ChatGPT & Gemini-inspired interface for academic research papers.
-Fully mobile-responsive, elegant dark aesthetics, with claim-level citation checking.
+Features a dedicated left drawer for document management, an attractive application
+showcase in the main area, and claim-level citation checking.
 """
 
 import importlib
@@ -79,7 +80,7 @@ def init_state():
 init_state()
 
 # ---------------------------------------------------------------------------
-# Page Configuration & ChatGPT + Gemini Fusion Layout
+# Page Configuration & Clean Obsidian Theme
 # ---------------------------------------------------------------------------
 st.set_page_config(
     page_title="Academic Assistant",
@@ -98,7 +99,7 @@ st.markdown(
 
     /* 2. Main Centered Chat Container (Responsive like ChatGPT & Gemini) */
     .main .block-container {
-        max-width: 48rem;
+        max-width: 52rem;
         margin: 0 auto;
         padding-top: 1.5rem;
         padding-bottom: 7.5rem;
@@ -113,44 +114,87 @@ st.markdown(
         }
     }
 
-    /* 3. Hero Greeting Gradient (Gemini Aesthetic) */
+    /* 3. Hero Branding & Gradient Typography */
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(99, 102, 241, 0.12);
+        border: 1px solid rgba(99, 102, 241, 0.3);
+        border-radius: 9999px;
+        padding: 5px 14px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #a5b4fc;
+        margin-bottom: 1.25rem;
+    }
     .hero-title {
-        font-size: 2.4rem;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        background: linear-gradient(135deg, #60a5fa 0%, #c084fc 50%, #f472b6 100%);
+        font-size: 2.6rem;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.15;
+        background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        margin-bottom: 0.4rem;
-        line-height: 1.2;
+        margin-bottom: 0.75rem;
     }
     .hero-sub {
-        font-size: 1rem;
-        color: #9ca3af;
-        margin-bottom: 2rem;
+        font-size: 1.05rem;
+        color: #94a3b8;
+        line-height: 1.6;
+        max-width: 38rem;
+        margin: 0 auto 2.2rem auto;
     }
 
     @media (max-width: 768px) {
-        .hero-title {
-            font-size: 1.8rem;
-        }
-        .hero-sub {
-            font-size: 0.9rem;
-            margin-bottom: 1.25rem;
-        }
+        .hero-title { font-size: 1.85rem; }
+        .hero-sub { font-size: 0.92rem; margin-bottom: 1.5rem; }
     }
 
-    /* 4. Glassmorphism Suggestion & Document Cards */
-    .glass-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+    /* 4. Showcase Feature Cards Grid */
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    @media (max-width: 640px) {
+        .feature-grid {
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+        }
+    }
+    .feature-card {
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 14px;
         padding: 1.1rem 1.25rem;
-        backdrop-filter: blur(10px);
-        margin-bottom: 1rem;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        text-align: left;
+    }
+    .feature-card:hover {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(99, 102, 241, 0.35);
+        transform: translateY(-2px);
+    }
+    .feature-icon {
+        font-size: 1.35rem;
+        margin-bottom: 0.5rem;
+    }
+    .feature-heading {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #f3f4f6;
+        margin-bottom: 0.35rem;
+    }
+    .feature-desc {
+        font-size: 0.82rem;
+        color: #9ca3af;
+        line-height: 1.5;
     }
 
-    /* 5. Custom Button Styling (Rounded Pills like ChatGPT / Gemini) */
+    /* 5. Custom Button Styling */
     div[data-testid="stButton"] button {
         border-radius: 12px !important;
         font-size: 0.9rem !important;
@@ -163,54 +207,59 @@ st.markdown(
     }
     div[data-testid="stButton"] button:hover {
         background: rgba(255, 255, 255, 0.08) !important;
-        border-color: rgba(96, 165, 250, 0.4) !important;
+        border-color: rgba(99, 102, 241, 0.4) !important;
         color: #ffffff !important;
         transform: translateY(-1px) !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
     }
 
-    /* 6. Mobile & Desktop Sidebar Toggle (Always Clickable & Stylish) */
+    /* 6. Sidebar Drawer Styling */
+    [data-testid="stSidebar"] {
+        background-color: #17181c !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    /* Sidebar toggle button (Always visible, high contrast) */
     [data-testid="stSidebarCollapsedControl"] {
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        background: #1e1f20 !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        background: #1e1f24 !important;
+        border: 1px solid rgba(99, 102, 241, 0.3) !important;
         border-radius: 10px !important;
-        padding: 6px !important;
+        padding: 6px 10px !important;
         margin-left: 0.6rem !important;
         margin-top: 0.6rem !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
         z-index: 99999 !important;
         transition: all 0.2s ease-in-out !important;
     }
     [data-testid="stSidebarCollapsedControl"]:hover {
-        background: #2b2c2e !important;
-        border-color: #60a5fa !important;
+        background: #2b2c34 !important;
+        border-color: #818cf8 !important;
     }
     [data-testid="stSidebarCollapsedControl"] svg {
         fill: #e5e7eb !important;
         stroke: #e5e7eb !important;
     }
 
-    /* 7. Bottom Fixed Chat Input Bar (Gemini Floating Pill) */
+    /* 7. Bottom Chat Input (Floating Pill) */
     [data-testid="stChatInput"] {
         border-radius: 28px !important;
-        background: #1e1f20 !important;
+        background: #1e1f24 !important;
         border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4) !important;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45) !important;
         transition: border-color 0.2s, box-shadow 0.2s !important;
     }
     [data-testid="stChatInput"]:focus-within {
-        border-color: #60a5fa !important;
-        box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2) !important;
+        border-color: #818cf8 !important;
+        box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.2) !important;
     }
     [data-testid="stChatInput"] textarea:disabled {
         cursor: not-allowed !important;
         opacity: 0.55 !important;
     }
 
-    /* 8. Hide Streamlit Chrome & Branding */
+    /* 8. Hide Streamlit Chrome */
     #MainMenu { visibility: hidden !important; display: none !important; }
     footer, [data-testid="stFooter"] { visibility: hidden !important; display: none !important; }
     .stDeployButton, .stAppDeployButton { display: none !important; }
@@ -248,7 +297,7 @@ def index_documents(files, key: str) -> bool:
     all_metas = []
     doc_names = []
 
-    with st.spinner("Indexing documents into hybrid semantic index..."):
+    with st.spinner("Indexing document text and tables into hybrid index..."):
         for i, f in enumerate(files):
             name = getattr(f, "name", f"document_{i+1}.pdf")
             doc_names.append(name)
@@ -299,22 +348,25 @@ def load_sample_document(key: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Clean Sidebar (ChatGPT + Gemini Style)
+# Left Sidebar Drawer (Full Document & Session Management)
 # ---------------------------------------------------------------------------
 use_reranker = True
 with st.sidebar:
-    # Sidebar Header
+    # App Logo and Title
     st.markdown(
         """
-        <div style='display: flex; align-items: center; gap: 8px; margin-bottom: 0.75rem;'>
-            <span style='font-size: 1.35rem;'>🎓</span>
-            <span style='font-weight: 600; font-size: 1.05rem; color: #f3f4f6;'>Academic Assistant</span>
+        <div style='display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;'>
+            <div style='background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);'>🎓</div>
+            <div>
+                <div style='font-weight: 700; font-size: 1.05rem; color: #f3f4f6; letter-spacing: -0.02em;'>Academic AI</div>
+                <div style='font-size: 0.72rem; color: #a5b4fc; font-weight: 600;'>GROUNDED RAG ASSISTANT</div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # + New Chat button (Gemini pill)
+    # ➕ New Chat Button
     if st.button("➕ New Chat", use_container_width=True, type="primary"):
         st.session_state.messages = []
         st.session_state.pending_prompt = None
@@ -322,74 +374,75 @@ with st.sidebar:
         st.session_state.is_generating = False
         st.rerun()
 
-    st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 0.35rem;'></div>", unsafe_allow_html=True)
     st.divider()
 
-    # Active Documents Section
-    st.markdown("<div style='font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.5rem;'>Document</div>", unsafe_allow_html=True)
+    # Document Upload & Management Section
+    st.markdown("<div style='font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.6rem;'>Documents & Papers</div>", unsafe_allow_html=True)
 
     if st.session_state.active_docs:
         doc_name = st.session_state.active_docs[0]
         st.markdown(
             f"""
-            <div style='background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 0.75rem; margin-bottom: 0.75rem;'>
-                <div style='font-size: 0.88rem; font-weight: 500; color: #f3f4f6; margin-bottom: 0.2rem; word-break: break-all;'>📄 {doc_name}</div>
+            <div style='background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 0.8rem; margin-bottom: 0.75rem;'>
+                <div style='font-size: 0.88rem; font-weight: 600; color: #f3f4f6; margin-bottom: 0.25rem; word-break: break-all;'>📄 {doc_name}</div>
                 <div style='display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; color: #9ca3af;'>
                     <span>{len(st.session_state.chunks)} passages</span>
-                    <span style='color: #34d399;'>● Active</span>
+                    <span style='color: #34d399; font-weight: 600;'>● Active</span>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        with st.popover("Switch / Upload PDF", use_container_width=True):
-            switch_files = st.file_uploader("Upload new PDF", type=["pdf"], accept_multiple_files=True, key="sidebar_switch_pdf")
-            if st.button("Process & Index", disabled=not switch_files, use_container_width=True, type="primary"):
+        with st.popover("📁 Upload / Switch PDF", use_container_width=True):
+            switch_files = st.file_uploader("Select PDF file", type=["pdf"], accept_multiple_files=True, key="sidebar_switch_pdf")
+            if st.button("Index Paper", disabled=not switch_files, use_container_width=True, type="primary"):
                 if index_documents(switch_files, api_key):
                     st.rerun()
     else:
         st.markdown(
             """
             <div style='font-size: 0.84rem; color: #9ca3af; margin-bottom: 0.75rem;'>
-                No document loaded. Load the sample benchmark paper or upload a custom PDF.
+                Upload your research paper or try the built-in landmark paper:
             </div>
             """,
             unsafe_allow_html=True,
         )
-        if st.button("📄 Load sample paper", use_container_width=True):
+        if st.button("📄 Load Sample Research Paper", use_container_width=True):
             if not api_key:
                 st.error("Please configure API key first.")
             else:
                 if load_sample_document(api_key):
                     st.rerun()
 
+        st.markdown("<div style='height: 0.25rem;'></div>", unsafe_allow_html=True)
         sidebar_upload = st.file_uploader(
-            "Upload PDF",
+            "Upload your PDF",
             type=["pdf"],
             accept_multiple_files=True,
             key="sidebar_empty_upload",
             label_visibility="collapsed",
         )
         if sidebar_upload:
-            if st.button("Index PDF", type="primary", use_container_width=True):
+            if st.button("Index Uploaded PDF", type="primary", use_container_width=True):
                 if index_documents(sidebar_upload, api_key):
                     st.rerun()
 
-    # Recent Inquiries in session (like ChatGPT history)
+    # Recent Inquiries (ChatGPT Sidebar History)
     if st.session_state.recent_queries:
         st.divider()
-        st.markdown("<div style='font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.5rem;'>Recent Inquiries</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.5rem;'>Recent Inquiries</div>", unsafe_allow_html=True)
         for q in reversed(st.session_state.recent_queries[-5:]):
-            short_q = q[:32] + ("..." if len(q) > 32 else "")
+            short_q = q[:30] + ("..." if len(q) > 30 else "")
             if st.button(f"💬 {short_q}", key=f"hist_{hash(q)}", use_container_width=True):
                 st.session_state.pending_prompt = q
                 st.rerun()
 
     st.divider()
 
-    # Settings & Controls
-    with st.expander("⚙️ Settings"):
+    # Settings
+    with st.expander("⚙️ Retrieval Settings"):
         use_reranker = st.toggle(
             "Deep search reranker",
             value=True,
@@ -442,25 +495,53 @@ if st.session_state.active_docs:
     active_paper_name = st.session_state.active_docs[0]
     st.markdown(
         f"""
-        <div style='display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 0.9rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 9999px; margin-bottom: 1.5rem; font-size: 0.82rem;'>
-            <span style='color: #d1d5db; display: flex; align-items: center; gap: 6px;'>
+        <div style='display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 9999px; margin-bottom: 1.5rem; font-size: 0.82rem;'>
+            <span style='color: #d1d5db; display: flex; align-items: center; gap: 8px;'>
                 <span>📄</span> <strong>{active_paper_name}</strong>
                 <span style='color: #6b7280;'>•</span>
-                <span style='color: #9ca3af;'>{len(st.session_state.chunks)} passages</span>
+                <span style='color: #9ca3af;'>{len(st.session_state.chunks)} passages indexed</span>
             </span>
-            <span style='color: #34d399; font-size: 0.78rem; font-weight: 500;'>● Grounded Mode</span>
+            <span style='color: #34d399; font-size: 0.78rem; font-weight: 600;'>● Grounded Mode</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-# Clean Welcome Empty State
+# Attractive Showcase Empty State (What the application is about)
 if not st.session_state.messages and not st.session_state.get("is_generating"):
     st.markdown(
         """
-        <div style='text-align: center; margin-top: 2rem; margin-bottom: 2rem;'>
-            <h1 class='hero-title'>Hello, Researcher</h1>
-            <p class='hero-sub'>What would you like to explore in your paper today?</p>
+        <div style='text-align: center; padding: 1.5rem 0.5rem 1rem 0.5rem;'>
+            <div class='hero-badge'>
+                <span>✨</span> NEXT-GENERATION SCIENTIFIC RAG
+            </div>
+            <h1 class='hero-title'>Grounded Academic Intelligence</h1>
+            <p class='hero-sub'>
+                A research-grade conversational AI assistant designed for scientific papers, lecture notes, and textbooks with <strong>strict zero-hallucination guardrails</strong> and <strong>claim-level page citations</strong>.
+            </p>
+        </div>
+
+        <div class='feature-grid'>
+            <div class='feature-card'>
+                <div class='feature-icon'>⚡</div>
+                <div class='feature-heading'>Hybrid RRF Retrieval</div>
+                <div class='feature-desc'>Combines high-dimensional semantic vectors (Gemini 768-dim) with exact BM25 Okapi keyword matching using Reciprocal Rank Fusion.</div>
+            </div>
+            <div class='feature-card'>
+                <div class='feature-icon'>📊</div>
+                <div class='feature-heading'>Vector Table Extraction</div>
+                <div class='feature-desc'>Extracts complex multi-column PDF tables page-by-page into Markdown, making benchmark metrics, BLEU scores, and complexity queryable.</div>
+            </div>
+            <div class='feature-card'>
+                <div class='feature-icon'>📌</div>
+                <div class='feature-heading'>Claim-Level Citations</div>
+                <div class='feature-desc'>Every factual sentence is verified against retrieved chunks and labeled strictly with exact source coordinates: <code>[Document: ..., Page: N]</code>.</div>
+            </div>
+            <div class='feature-card'>
+                <div class='feature-icon'>🛡️</div>
+                <div class='feature-heading'>Anti-Hallucination Cutoff</div>
+                <div class='feature-desc'>Deterministic similarity cutoff (cosine &lt; 0.40) guarantees the model abstains (<em>"I don't know..."</em>) rather than inventing answers.</div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -469,26 +550,16 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
     if not st.session_state.chunks:
         st.markdown(
             """
-            <div class='glass-card' style='text-align: center; max-width: 32rem; margin: 0 auto 1.5rem auto;'>
-                <div style='font-size: 1.05rem; font-weight: 600; color: #f3f4f6; margin-bottom: 0.35rem;'>Get Started with a Document</div>
-                <p style='color: #9ca3af; font-size: 0.88rem; margin-bottom: 1.25rem;'>Load our pre-indexed attention mechanism study or upload your own PDF.</p>
+            <div style='background: rgba(99, 102, 241, 0.05); border: 1px dashed rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 1rem 1.25rem; text-align: center; margin-bottom: 1.5rem;'>
+                <span style='font-size: 0.88rem; color: #cbd5e1;'>
+                    👈 <strong>To start:</strong> Open the left drawer to <strong>Load the sample paper</strong> or <strong>upload any PDF</strong>.
+                </span>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        col_c1, col_c2 = st.columns(2)
-        with col_c1:
-            if st.button("📄 Load sample paper", type="primary", use_container_width=True, key="main_empty_sample"):
-                if load_sample_document(api_key):
-                    st.rerun()
-        with col_c2:
-            main_direct_upload = st.file_uploader("Upload PDF", type=["pdf"], key="main_empty_upload", label_visibility="collapsed")
-            if main_direct_upload:
-                if st.button("Index PDF", type="secondary", use_container_width=True):
-                    if index_documents([main_direct_upload], api_key):
-                        st.rerun()
     else:
-        # 4 Interactive Suggestion Cards
+        st.markdown("<div style='font-size: 0.84rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.75rem;'>Try asking a research question:</div>", unsafe_allow_html=True)
         col_s1, col_s2 = st.columns(2)
         with col_s1:
             if st.button("📐 Mathematical formulation of attention", use_container_width=True):
@@ -520,7 +591,7 @@ for msg in st.session_state.messages:
 
 
 # ---------------------------------------------------------------------------
-# Robust Input Blocking & Enter Key Safeguard
+# Input Handling & Immediate Lockout while Generating
 # ---------------------------------------------------------------------------
 is_busy = st.session_state.get("is_generating", False)
 
@@ -654,7 +725,7 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
     st.rerun()
 
 
-# Auto-scroll anchor & safe badge cleanup
+# Auto-scroll anchor, auto-expand drawer on desktop, & safe badge cleanup
 st.html(
     """
     <div id="chat-bottom-anchor"></div>
@@ -667,6 +738,20 @@ st.html(
             }
         }
         scrollDown();
+
+        // Auto-expand left drawer / sidebar on desktop if currently collapsed
+        function ensureDrawerOpenOnDesktop() {
+            if (window.innerWidth >= 992) {
+                var collapseBtn = document.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
+                                  document.querySelector('button[aria-label="Open sidebar"]') ||
+                                  document.querySelector('[data-testid="collapsedControl"]');
+                if (collapseBtn) {
+                    collapseBtn.click();
+                }
+            }
+        }
+        setTimeout(ensureDrawerOpenOnDesktop, 150);
+        setTimeout(ensureDrawerOpenOnDesktop, 500);
 
         function removeCloudBadges() {
             var selectors = [

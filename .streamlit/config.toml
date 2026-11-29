@@ -8,4 +8,12 @@ toolbarMode = "minimal"
 port = 8501
 headless = true
 
+[theme]
+base = "dark"
+primaryColor = "#4e8df5"
+backgroundColor = "#131314"
+secondaryBackgroundColor = "#1e1f20"
+textColor = "#e3e3e3"
+font = "sans serif"
+
 

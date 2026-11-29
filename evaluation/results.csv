@@ -1,0 +1,48 @@
+Mode,Recall@5,MRR,Precision@1,Faithfulness,Answer Relevance,Citation Accuracy,Abstention Accuracy,Avg Latency (s)
+Dense Only,100.0%,0.595,28.6%,92.9%,45.5%,100.0%,100.0%,4.356
+BM25 Only,100.0%,0.679,42.9%,92.9%,50.2%,100.0%,100.0%,1.358
+Hybrid RRF,100.0%,0.667,42.9%,96.4%,45.5%,100.0%,100.0%,1.964
+Hybrid RRF + Reranker,100.0%,0.607,28.6%,96.4%,45.5%,100.0%,100.0%,4.550
+
+Detailed Query Runs
+query_id,category,mode,recall_at_5,mrr,precision_at_1,faithfulness,answer_relevance,citation_accuracy,abstention_accuracy,latency_sec
+q1_factual_math,factual,Dense Only,1.0,1.0,1.0,1.0,0.25,1.0,,2.1945
+q1_factual_math,factual,BM25 Only,1.0,1.0,1.0,1.0,0.25,1.0,,2.0703
+q1_factual_math,factual,Hybrid RRF,1.0,1.0,1.0,1.0,0.25,1.0,,1.917
+q1_factual_math,factual,Hybrid RRF + Reranker,1.0,1.0,1.0,1.0,0.25,1.0,,1.7502
+q2_factual_optimizer,factual,Dense Only,1.0,0.5,0.0,1.0,0.6,1.0,,1.9986
+q2_factual_optimizer,factual,BM25 Only,1.0,0.5,0.0,1.0,0.6,1.0,,1.7855
+q2_factual_optimizer,factual,Hybrid RRF,1.0,0.5,0.0,1.0,0.6,1.0,,1.9147
+q2_factual_optimizer,factual,Hybrid RRF + Reranker,1.0,0.5,0.0,1.0,0.6,1.0,,1.9833
+q3_factual_dimensions,factual,Dense Only,1.0,0.5,0.0,1.0,0.0,1.0,,1.8252
+q3_factual_dimensions,factual,BM25 Only,1.0,1.0,1.0,1.0,0.0,1.0,,1.761
+q3_factual_dimensions,factual,Hybrid RRF,1.0,1.0,1.0,1.0,0.0,1.0,,1.4841
+q3_factual_dimensions,factual,Hybrid RRF + Reranker,1.0,1.0,1.0,1.0,0.0,1.0,,1.7976
+q4_table_bleu,table,Dense Only,1.0,0.3333333333333333,0.0,1.0,0.3333333333333333,1.0,,1.5134
+q4_table_bleu,table,BM25 Only,1.0,1.0,1.0,1.0,0.3333333333333333,1.0,,1.7539
+q4_table_bleu,table,Hybrid RRF,1.0,0.3333333333333333,0.0,1.0,0.3333333333333333,1.0,,1.7832
+q4_table_bleu,table,Hybrid RRF + Reranker,1.0,0.25,0.0,1.0,0.3333333333333333,1.0,,1.7056
+q5_table_complexity,table,Dense Only,1.0,0.3333333333333333,0.0,1.0,0.0,1.0,,26.4763
+q5_table_complexity,table,BM25 Only,1.0,0.5,0.0,1.0,0.3333333333333333,1.0,,2.5146
+q5_table_complexity,table,Hybrid RRF,1.0,0.3333333333333333,0.0,1.0,0.0,1.0,,2.0538
+q5_table_complexity,table,Hybrid RRF + Reranker,1.0,0.5,0.0,1.0,0.0,1.0,,1.9301
+q6_conversational_followup_limitations,conversational,Dense Only,1.0,1.0,1.0,1.0,1.0,1.0,,1.96
+q6_conversational_followup_limitations,conversational,BM25 Only,1.0,0.5,0.0,1.0,1.0,1.0,,1.9027
+q6_conversational_followup_limitations,conversational,Hybrid RRF,1.0,1.0,1.0,1.0,1.0,1.0,,2.0193
+q6_conversational_followup_limitations,conversational,Hybrid RRF + Reranker,1.0,0.5,0.0,1.0,1.0,1.0,,2.4619
+q7_conversational_followup_references,conversational,Dense Only,1.0,0.5,0.0,0.5,1.0,1.0,,2.0929
+q7_conversational_followup_references,conversational,BM25 Only,1.0,0.25,0.0,0.5,1.0,1.0,,1.7928
+q7_conversational_followup_references,conversational,Hybrid RRF,1.0,0.5,0.0,0.75,1.0,1.0,,1.9088
+q7_conversational_followup_references,conversational,Hybrid RRF + Reranker,1.0,0.5,0.0,0.75,1.0,1.0,,1.7774
+q8_abstain_worldcup,abstention,Dense Only,,,,1.0,1.0,1.0,1.0,1.6136
+q8_abstain_worldcup,abstention,BM25 Only,,,,1.0,1.0,1.0,1.0,0.0005
+q8_abstain_worldcup,abstention,Hybrid RRF,,,,1.0,1.0,1.0,1.0,1.9557
+q8_abstain_worldcup,abstention,Hybrid RRF + Reranker,,,,1.0,1.0,1.0,1.0,1.7608
+q9_abstain_capital,abstention,Dense Only,,,,1.0,1.0,1.0,1.0,2.0024
+q9_abstain_capital,abstention,BM25 Only,,,,1.0,1.0,1.0,1.0,0.0002
+q9_abstain_capital,abstention,Hybrid RRF,,,,1.0,1.0,1.0,1.0,2.7146
+q9_abstain_capital,abstention,Hybrid RRF + Reranker,,,,1.0,1.0,1.0,1.0,28.5709
+q10_abstain_quantum,abstention,Dense Only,,,,1.0,1.0,1.0,1.0,1.8851
+q10_abstain_quantum,abstention,BM25 Only,,,,1.0,1.0,1.0,1.0,0.0002
+q10_abstain_quantum,abstention,Hybrid RRF,,,,1.0,1.0,1.0,1.0,1.8881
+q10_abstain_quantum,abstention,Hybrid RRF + Reranker,,,,1.0,1.0,1.0,1.0,1.7586

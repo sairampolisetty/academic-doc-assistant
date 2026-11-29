@@ -27,6 +27,7 @@ from rag_engine import (
     DEFAULT_EMBED_MODEL,
     chunk_academic_pages,
     embed_texts_batched,
+    extract_document_content,
     extract_text_from_pdf,
 )
 
@@ -63,7 +64,7 @@ def main():
         name = os.path.basename(path)
         print(f"  📖 Reading: {name}...")
         try:
-            pages = extract_text_from_pdf(path)
+            pages, tables = extract_document_content(path)
         except Exception as e:
             print(f"  ❌ Error reading {name}: {e}")
             continue
@@ -72,10 +73,12 @@ def main():
             print(f"  ⚠️ Skipping {name}: No extractable text found (scanned or image-only PDF).")
             continue
 
-        chunks, metas = chunk_academic_pages(name, pages, chunk_size=args.chunk_size, overlap=args.overlap)
+        chunks, metas = chunk_academic_pages(
+            name, pages, tables=tables, chunk_size=args.chunk_size, overlap=args.overlap
+        )
         all_chunks.extend(chunks)
         all_metas.extend(metas)
-        print(f"     -> {len(pages)} pages split into {len(chunks)} recursive semantic chunks.")
+        print(f"     -> {len(pages)} pages + {len(tables)} table(s) split into {len(chunks)} chunks.")
 
     if not all_chunks:
         print("❌ No readable chunks were extracted from the documents. Aborting.")
@@ -91,6 +94,7 @@ def main():
     docs = np.array([m["doc"] for m in all_metas])
     pages = np.array([m["page"] for m in all_metas])
     chunk_ids = np.array([m["chunk_id"] for m in all_metas])
+    chunk_types = np.array([m.get("chunk_type", "text") for m in all_metas])
 
     np.savez_compressed(
         args.out,
@@ -98,6 +102,7 @@ def main():
         docs=docs,
         pages=pages,
         chunk_ids=chunk_ids,
+        chunk_types=chunk_types,
         vectors=vectors,
     )
 

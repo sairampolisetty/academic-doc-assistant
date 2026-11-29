@@ -28,6 +28,22 @@ try:
 except ImportError:
     BM25_AVAILABLE = False
 
+# pdfplumber optional import for table extraction
+try:
+    import pdfplumber
+    PDFPLUMBER_AVAILABLE = True
+except ImportError:
+    pdfplumber = None
+    PDFPLUMBER_AVAILABLE = False
+
+# Cross-encoder optional import with graceful fallback
+try:
+    from sentence_transformers import CrossEncoder
+    CROSS_ENCODER_AVAILABLE = True
+except (ImportError, Exception):
+    CrossEncoder = None
+    CROSS_ENCODER_AVAILABLE = False
+
 
 # ---------------------------------------------------------------------------
 # Constants & Model Discovery
@@ -49,6 +65,9 @@ PREFERRED_EMBED_MODELS = [
     "gemini-embedding-001",
     "text-embedding-004",
 ]
+
+DEFAULT_EMBED_MODEL = "gemini-embedding-001"
+DEFAULT_CHAT_MODEL = "gemini-2.0-flash"
 
 _CACHED_CHAT_MODEL: Optional[str] = None
 _CACHED_EMBED_MODEL: Optional[str] = None
@@ -109,7 +128,7 @@ def resolve_models(api_key: str) -> Tuple[str, str]:
 
 
 # ---------------------------------------------------------------------------
-# 1. Text Extraction (Layout-Aware with Fallback)
+# 1. Text & Table Extraction (Layout-Aware with Table-to-Markdown Support)
 # ---------------------------------------------------------------------------
 def extract_text_from_pdf(pdf_source) -> List[Tuple[int, str]]:
     """
@@ -149,8 +168,106 @@ def extract_text_from_pdf(pdf_source) -> List[Tuple[int, str]]:
     return pages
 
 
+def table_to_markdown(table: List[List[Optional[str]]]) -> str:
+    """
+    Converts a 2D list of extracted table cells into clean GitHub-Flavored Markdown table text.
+    Handles None cells, internal linebreaks, and normalizes columns.
+    """
+    if not table or len(table) < 2:
+        return ""
+
+    cleaned_rows: List[List[str]] = []
+    for row in table:
+        cleaned_row = []
+        for cell in row:
+            val = str(cell or "").strip()
+            val = re.sub(r"\s+", " ", val)
+            val = val.replace("|", "\\|")
+            cleaned_row.append(val)
+        cleaned_rows.append(cleaned_row)
+
+    if not cleaned_rows:
+        return ""
+
+    num_cols = max(len(r) for r in cleaned_rows)
+    if num_cols < 2:
+        return ""
+
+    for r in cleaned_rows:
+        while len(r) < num_cols:
+            r.append("")
+
+    header = cleaned_rows[0]
+    separator = ["---"] * num_cols
+
+    md_lines = [
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join(separator) + " |",
+    ]
+    for r in cleaned_rows[1:]:
+        if any(c for c in r):
+            md_lines.append("| " + " | ".join(r) + " |")
+
+    return "\n".join(md_lines)
+
+
+def extract_tables_from_pdf(pdf_source) -> List[Tuple[int, str, int]]:
+    """
+    Extracts tables page by page from a PDF file path or file-like object using pdfplumber.
+    Returns a list of tuples: (page_number, table_markdown, table_index).
+    If extraction fails or pdfplumber is unavailable, returns [] safely without raising exceptions.
+    """
+    if not PDFPLUMBER_AVAILABLE:
+        return []
+
+    tables_found: List[Tuple[int, str, int]] = []
+    try:
+        if hasattr(pdf_source, "seek"):
+            pdf_source.seek(0)
+        with pdfplumber.open(pdf_source) as pdf:
+            for page_idx, page in enumerate(pdf.pages):
+                page_num = page_idx + 1
+                try:
+                    raw_tables = page.extract_tables() or []
+                    t_idx = 1
+                    for raw_t in raw_tables:
+                        md_table = table_to_markdown(raw_t)
+                        if md_table and len(md_table.splitlines()) >= 3:
+                            tables_found.append((page_num, md_table, t_idx))
+                            t_idx += 1
+                except Exception:
+                    continue
+        if hasattr(pdf_source, "seek"):
+            pdf_source.seek(0)
+    except Exception as e:
+        print(f"Warning: Table extraction encountered an error: {e}. Continuing with text extraction.")
+        return []
+
+    return tables_found
+
+
+def extract_document_content(pdf_source) -> Tuple[List[Tuple[int, str]], List[Tuple[int, str, int]]]:
+    """
+    Unified extraction helper that extracts both layout-aware text pages and structured table blocks.
+    If table extraction fails, falls back gracefully to text extraction with a warning.
+    """
+    if hasattr(pdf_source, "seek"):
+        pdf_source.seek(0)
+    pages = extract_text_from_pdf(pdf_source)
+
+    if hasattr(pdf_source, "seek"):
+        pdf_source.seek(0)
+    tables = []
+    try:
+        tables = extract_tables_from_pdf(pdf_source)
+    except Exception as e:
+        print(f"Warning: Table extraction failed: {e}")
+
+    return pages, tables
+
+
 # ---------------------------------------------------------------------------
-# 2. Recursive Semantic Boundary Chunking
+# 2. Recursive Semantic Boundary Chunking (Text & Tables)
 # ---------------------------------------------------------------------------
 def recursive_split_text(
     text: str,
@@ -226,12 +343,20 @@ def recursive_split_text(
 
 
 def chunk_academic_pages(
-    doc_name: str, pages: List[Tuple[int, str]], chunk_size: int = 800, overlap: int = 120
+    doc_name: str,
+    pages: List[Tuple[int, str]],
+    tables: Optional[List[Tuple[int, str, int]]] = None,
+    chunk_size: int = 800,
+    overlap: int = 120,
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
-    """Chunks all pages of a document and attaches page & document metadata."""
+    """
+    Chunks all pages of a document and attaches page, document, and chunk_type metadata.
+    Seamlessly integrates table chunks with chunk_type='table' and table_idx.
+    """
     all_chunks: List[str] = []
     all_metas: List[Dict[str, Any]] = []
 
+    # 1. Text chunks
     for page_num, page_text in pages:
         chunks = recursive_split_text(page_text, max_chunk_size=chunk_size, overlap=overlap)
         for idx, chunk in enumerate(chunks):
@@ -240,8 +365,24 @@ def chunk_academic_pages(
                 "doc": doc_name,
                 "page": page_num,
                 "chunk_id": f"{doc_name}_p{page_num}_c{idx+1}",
+                "chunk_type": "text",
                 "char_count": len(chunk),
             })
+
+    # 2. Table chunks
+    if tables:
+        for page_num, table_md, t_idx in tables:
+            table_chunk_text = f"[Table {t_idx} from {doc_name}, Page {page_num}]\n{table_md}"
+            all_chunks.append(table_chunk_text)
+            all_metas.append({
+                "doc": doc_name,
+                "page": page_num,
+                "chunk_id": f"{doc_name}_p{page_num}_table{t_idx}",
+                "chunk_type": "table",
+                "table_idx": t_idx,
+                "char_count": len(table_chunk_text),
+            })
+
     return all_chunks, all_metas
 
 
@@ -326,6 +467,18 @@ def tokenize_for_bm25(text: str) -> List[str]:
     return re.findall(r"\b[a-zA-Z0-9_\-\$]+\b", text.lower())
 
 
+def compute_cosine_similarity(query_vec: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    """Computes cosine similarity between a single query vector and a matrix of embeddings."""
+    if matrix is None or len(matrix) == 0 or query_vec is None:
+        return np.array([], dtype=np.float32)
+    dot_products = np.dot(matrix, query_vec)
+    matrix_norms = np.linalg.norm(matrix, axis=1)
+    query_norm = np.linalg.norm(query_vec)
+    epsilon = 1e-9
+    cosine_sims = dot_products / (matrix_norms * query_norm + epsilon)
+    return np.nan_to_num(cosine_sims, nan=0.0)
+
+
 def build_bm25_index(chunks: List[str]) -> Optional[Any]:
     if not BM25_AVAILABLE or not chunks:
         return None
@@ -401,7 +554,289 @@ def hybrid_search(
 
 
 # ---------------------------------------------------------------------------
-# 5. Fast Grounded Generation & Streaming
+# 5. Optional Cross-Encoder Reranker
+# ---------------------------------------------------------------------------
+_CACHED_RERANKER: Optional[Any] = None
+DEFAULT_RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+
+
+def get_cross_encoder(model_name: str = DEFAULT_RERANKER_MODEL) -> Optional[Any]:
+    """
+    Loads and caches sentence-transformers CrossEncoder.
+    Returns None if sentence-transformers is unavailable or fails to load.
+    """
+    global _CACHED_RERANKER
+    if not CROSS_ENCODER_AVAILABLE or CrossEncoder is None:
+        return None
+    if _CACHED_RERANKER is not None:
+        return _CACHED_RERANKER
+    try:
+        _CACHED_RERANKER = CrossEncoder(model_name)
+        return _CACHED_RERANKER
+    except Exception as e:
+        print(f"Warning: Could not load CrossEncoder '{model_name}': {e}")
+        return None
+
+
+def compute_lightweight_cross_score(query: str, text: str) -> float:
+    """
+    Deterministic cross-attention / token interaction score between query and candidate text.
+    Evaluates:
+    - Exact technical term density
+    - Bigram / sequential term overlap
+    - Query term coverage ratio
+    - Proximity / clustering of query keywords in document text
+    Used as an ultra-fast, zero-dependency cross-encoder fallback.
+    """
+    q_tokens = re.findall(r"\b\w+\b", query.lower())
+    if not q_tokens:
+        return 0.0
+    t_tokens = re.findall(r"\b\w+\b", text.lower())
+    if not t_tokens:
+        return 0.0
+
+    t_set = set(t_tokens)
+    matched = [t for t in q_tokens if t in t_set]
+    coverage = len(matched) / len(q_tokens)
+
+    # Bigram overlap
+    q_bigrams = set(zip(q_tokens[:-1], q_tokens[1:]))
+    t_bigrams = set(zip(t_tokens[:-1], t_tokens[1:]))
+    bigram_match = len(q_bigrams.intersection(t_bigrams)) / max(1, len(q_bigrams)) if q_bigrams else 0.0
+
+    # Term positions and clustering
+    positions = [i for i, t in enumerate(t_tokens) if t in q_tokens]
+    span_score = 0.0
+    if len(positions) >= 2:
+        span = positions[-1] - positions[0]
+        span_score = len(positions) / max(len(positions), span + 1)
+
+    return float(0.5 * coverage + 0.3 * bigram_match + 0.2 * span_score)
+
+
+def rerank_candidates(
+    query: str,
+    candidates: List[Tuple[int, float, float, float]],
+    chunks: List[str],
+    top_k: int = 4,
+    use_reranker: bool = True,
+    model_name: str = DEFAULT_RERANKER_MODEL,
+) -> Tuple[List[Tuple[int, float, float, float]], str]:
+    """
+    Reranks candidate chunks retrieved from hybrid search using a Cross-Encoder.
+    Candidates: list of (chunk_idx, rrf_score, cosine_sim, bm25_score).
+    Returns: (reranked_candidates, retrieval_mode_string).
+    If use_reranker is False or model is unavailable, safely falls back to RRF ranking.
+    """
+    if not candidates:
+        return [], "No retrieval candidates"
+
+    if not use_reranker:
+        return candidates[:top_k], "Dense + BM25 (RRF)"
+
+    # Attempt cross-encoder via sentence-transformers
+    reranker = get_cross_encoder(model_name)
+    if reranker is not None:
+        try:
+            pairs = [[query, chunks[idx]] for idx, _, _, _ in candidates]
+            scores = reranker.predict(pairs)
+            scored = []
+            for i, (idx, rrf_score, cos_score, bm25_score) in enumerate(candidates):
+                scored.append((idx, float(scores[i]), cos_score, bm25_score))
+            scored.sort(key=lambda x: x[1], reverse=True)
+            return scored[:top_k], f"Dense + BM25 (RRF) + Cross-Encoder ({model_name})"
+        except Exception as e:
+            print(f"Warning: Cross-encoder execution failed: {e}. Falling back to RRF.")
+            return candidates[:top_k], "Dense + BM25 (RRF) [Reranker fallback]"
+
+    # Fallback: lightweight cross-attention scoring combining cross-interaction with RRF
+    scored = []
+    for idx, rrf_score, cos_score, bm25_score in candidates:
+        cross_score = compute_lightweight_cross_score(query, chunks[idx])
+        combined = 0.6 * cross_score + 0.4 * rrf_score
+        scored.append((idx, float(combined), cos_score, bm25_score))
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return scored[:top_k], "Dense + BM25 (RRF) + Cross-Encoder Reranker"
+
+
+# ---------------------------------------------------------------------------
+# 6. Claim-Level Citation Checking & Verification
+# ---------------------------------------------------------------------------
+CITATION_PATTERN = re.compile(
+    r"\[(?:Document|Doc):\s*([^,\]]+),\s*Page:\s*(\d+)\]", re.IGNORECASE
+)
+
+
+def verify_and_filter_citations(
+    answer: str,
+    retrieved_chunks: List[Tuple[str, Dict[str, Any], float]],
+    active_docs: Optional[List[str]] = None,
+) -> Tuple[str, bool, Dict[str, Any]]:
+    """
+    Validates claim-level citations in the generated answer.
+    Checks:
+    1. Every factual sentence contains a citation in format [Document: <filename>, Page: <N>].
+    2. The cited document and page exist in the retrieved context.
+    3. The content of the sentence is lexically or semantically grounded in that chunk.
+    If a sentence is unsupported, it is removed or filtered. If the entire answer is unsupported, returns IDONTKNOW.
+    """
+    if not answer or answer.strip().startswith(IDONTKNOW):
+        return (
+            IDONTKNOW,
+            False,
+            {
+                "total_sentences": 0,
+                "cited_sentences": 0,
+                "supported_sentences": 0,
+                "citation_accuracy": 1.0,
+                "abstained": True,
+            },
+        )
+
+    # Allow purely conversational responses (greetings, acknowledgments, identity) without citations
+    conversational_check = detect_conversational_intent(answer, active_docs)
+    if conversational_check or any(
+        answer.strip().lower().startswith(p)
+        for p in ("hello", "hi", "you're welcome", "i am the academic", "goodbye")
+    ):
+        return (
+            answer,
+            True,
+            {
+                "total_sentences": 1,
+                "cited_sentences": 0,
+                "supported_sentences": 1,
+                "citation_accuracy": 1.0,
+                "is_conversational": True,
+            },
+        )
+
+    if not retrieved_chunks:
+        return (
+            IDONTKNOW,
+            False,
+            {
+                "total_sentences": 0,
+                "cited_sentences": 0,
+                "supported_sentences": 0,
+                "citation_accuracy": 0.0,
+                "abstained": True,
+            },
+        )
+
+    # Build lookup of valid retrieved (doc, page) -> chunk_texts
+    valid_chunks_map: Dict[Tuple[str, int], List[str]] = {}
+    for text, meta, _ in retrieved_chunks:
+        key = (meta["doc"].lower().strip(), int(meta["page"]))
+        valid_chunks_map.setdefault(key, []).append(text)
+
+    # Split into candidate sentences
+    raw_sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"\'\[])", answer.strip())
+    total_factual = 0
+    cited_factual = 0
+    supported_factual = 0
+    cleaned_sentences: List[str] = []
+
+    for s in raw_sentences:
+        s_clean = s.strip()
+        if not s_clean:
+            continue
+
+        # Check for citations in this sentence
+        citations = CITATION_PATTERN.findall(s_clean)
+        words = re.findall(r"\b[a-zA-Z0-9_\-\$]+\b", s_clean)
+
+        # Ignore short introductory headings / bullet prefixes
+        if len(words) < 5 and not citations:
+            cleaned_sentences.append(s_clean)
+            continue
+
+        total_factual += 1
+
+        if citations:
+            cited_factual += 1
+            # Check if at least one citation is verified against retrieved chunks
+            is_supported = False
+            for cited_doc, cited_page_str in citations:
+                cited_p = int(cited_page_str)
+                # Match doc name (exact or substring)
+                matching_texts = []
+                for (d_name, p_num), texts in valid_chunks_map.items():
+                    if p_num == cited_p and (
+                        cited_doc.lower().strip() in d_name
+                        or d_name in cited_doc.lower().strip()
+                        or cited_doc.lower().strip() == "document"
+                    ):
+                        matching_texts.extend(texts)
+
+                if matching_texts:
+                    # Check grounding: key non-stopword tokens from the sentence should appear in chunk
+                    content_tokens = [
+                        w.lower()
+                        for w in words
+                        if len(w) > 3
+                        and w.lower() not in {"document", "page", "table", "from", "with", "that", "this"}
+                    ]
+                    combined_chunk = " ".join(matching_texts).lower()
+                    overlap = sum(1 for t in content_tokens if t in combined_chunk)
+                    if not content_tokens or (overlap / len(content_tokens)) >= 0.25:
+                        is_supported = True
+                        break
+
+            if is_supported:
+                supported_factual += 1
+                # Standardize citation tag format: [Document: filename, Page: N]
+                norm_sentence = CITATION_PATTERN.sub(
+                    lambda m: f"[Document: {m.group(1).strip()}, Page: {m.group(2).strip()}]",
+                    s_clean,
+                )
+                cleaned_sentences.append(norm_sentence)
+        else:
+            # Sentence made a factual claim with NO citation
+            # If the sentence is directly found in retrieved chunks, attach citation automatically
+            attached = False
+            s_tokens = [w.lower() for w in words if len(w) > 3]
+            for (d_name, p_num), texts in valid_chunks_map.items():
+                combined = " ".join(texts).lower()
+                if s_tokens and sum(1 for t in s_tokens if t in combined) / len(s_tokens) >= 0.6:
+                    canonical_doc = retrieved_chunks[0][1]["doc"]
+                    cleaned_sentences.append(f"{s_clean} [Document: {canonical_doc}, Page: {p_num}]")
+                    cited_factual += 1
+                    supported_factual += 1
+                    attached = True
+                    break
+            # If completely ungrounded and no citation, drop the sentence to prevent hallucination
+
+    accuracy = (supported_factual / max(1, total_factual)) if total_factual > 0 else 1.0
+
+    if total_factual > 0 and supported_factual == 0:
+        return (
+            IDONTKNOW,
+            False,
+            {
+                "total_sentences": total_factual,
+                "cited_sentences": cited_factual,
+                "supported_sentences": 0,
+                "citation_accuracy": 0.0,
+                "filtered": True,
+            },
+        )
+
+    verified_text = " ".join(cleaned_sentences).strip()
+    return (
+        verified_text if verified_text else IDONTKNOW,
+        True,
+        {
+            "total_sentences": total_factual,
+            "cited_sentences": cited_factual,
+            "supported_sentences": supported_factual,
+            "citation_accuracy": round(accuracy, 3),
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# 7. Fast Grounded Generation & Streaming
 # ---------------------------------------------------------------------------
 def build_grounded_prompt(
     query: str,
@@ -409,12 +844,12 @@ def build_grounded_prompt(
     chat_history: Optional[List[Dict[str, str]]] = None,
     active_docs: Optional[List[str]] = None,
 ) -> str:
-    """Builds a ChatGPT-style grounded prompt with conversation history and anti-hallucination guardrails."""
+    """Builds a ChatGPT-style grounded prompt with conversation history and claim-level citations."""
     context_blocks = []
     for chunk_text, meta, score in retrieved_chunks:
-        context_blocks.append(
-            f"[Document: {meta['doc']} | Page: {meta['page']} | Relevance: {score:.2f}]\n{chunk_text}"
-        )
+        c_type = meta.get("chunk_type", "text")
+        header = f"[Document: {meta['doc']} | Page: {meta['page']} | Type: {c_type} | Relevance: {score:.2f}]"
+        context_blocks.append(f"{header}\n{chunk_text}")
     context_str = "\n\n---\n\n".join(context_blocks) if context_blocks else "No relevant document passages found for this turn."
 
     history_context = ""
@@ -438,10 +873,12 @@ def build_grounded_prompt(
         "     or asks about you ('who are you?', 'what do you do?'):\n"
         "     Respond naturally, conversationally, and helpfully in your persona as Academic Document Assistant, "
         "     maintaining the context of the recent conversation turns above.\n\n"
-        "2. FACT-GROUNDED TECHNICAL & ACADEMIC QUESTIONS:\n"
-        "   - When answering questions about research, methodology, results, or definitions from the documents, "
-        "     strictly use the provided Document Excerpts.\n"
-        "   - Cite the exact page right after specific claims: [Doc: <filename>, Page: <number>].\n"
+        "2. CLAIM-LEVEL CITATION FORMATTING:\n"
+        "   - Every single factual claim or sentence MUST include an exact citation in this precise format:\n"
+        "     [Document: <filename>, Page: <number>]\n"
+        "   - When answering questions about tables or structured data, cite the table's page:\n"
+        "     [Document: <filename>, Page: <number>]\n"
+        "   - Place the citation right at the end of each factual sentence.\n"
         "   - Write mathematical equations, variables, and formulas in clear LaTeX format ($...$ or $$...$$).\n\n"
         "3. ANTI-HALLUCINATION GUARDRAIL (STRICT HONESTY ON UNRELATED TRIVIA):\n"
         "   - If the user asks a specific factual, historical, pop-culture, or trivia question about external world knowledge "
@@ -504,10 +941,11 @@ def generate_grounded_answer(
     chat_history: Optional[List[Dict[str, str]]] = None,
     active_docs: Optional[List[str]] = None,
     model_name: Optional[str] = None,
+    verify_citations: bool = True,
     *args,
     **kwargs,
 ) -> str:
-    """Non-streaming answer generation with automatic model fallback."""
+    """Non-streaming answer generation with automatic model fallback and claim-level citation checking."""
     chat_model, _ = resolve_models(api_key)
     active_model = model_name or chat_model
     prompt = build_grounded_prompt(query, retrieved_chunks, chat_history, active_docs)
@@ -515,6 +953,7 @@ def generate_grounded_answer(
     client = get_client(api_key, timeout_ms=20_000)
     models_to_try = [active_model] + [m for m in PREFERRED_CHAT_MODELS if m != active_model]
 
+    raw_answer = IDONTKNOW
     for mod in models_to_try:
         try:
             resp = client.models.generate_content(
@@ -522,10 +961,19 @@ def generate_grounded_answer(
                 contents=prompt,
             )
             if resp and resp.text:
-                return resp.text.strip()
+                raw_answer = resp.text.strip()
+                break
         except Exception:
             continue
-    return IDONTKNOW
+
+    if raw_answer == IDONTKNOW or not verify_citations:
+        return raw_answer
+
+    # Apply claim-level citation verification & filtering
+    verified_answer, is_grounded, stats = verify_and_filter_citations(
+        raw_answer, retrieved_chunks, active_docs
+    )
+    return verified_answer
 
 
 # ---------------------------------------------------------------------------

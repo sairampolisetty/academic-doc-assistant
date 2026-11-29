@@ -6,44 +6,45 @@ A clear, technically rigorous guide designed to help you ace your project viva, 
 
 ## 1. High-Level Architecture
 
-The **Academic Document Assistant** uses **Hybrid RAG (Retrieval-Augmented Generation)** to ground conversational AI responses strictly in peer-reviewed papers, textbooks, and lecture notes.
+The **Academic Document Assistant** uses an advanced multi-stage **Hybrid RAG (Retrieval-Augmented Generation)** pipeline to ground conversational AI responses strictly in peer-reviewed papers, textbooks, and lecture notes.
 
 ```
                     ┌───────────────────────────────┐
                     │    Academic PDF Documents     │
-                    └───────────────┬───────────────┘
-                                    │
-                                    ▼
-                    ┌───────────────────────────────┐
-                    │ Layout-Aware Extraction       │
-                    │ (pypdf layout mode)           │
-                    └───────────────┬───────────────┘
-                                    │
-                                    ▼
-                    ┌───────────────────────────────┐
-                    │ Recursive Semantic Chunking   │
-                    │ (Paragraph & Sentence bounds) │
                     └───────┬───────────────┬───────┘
                             │               │
                             ▼               ▼
-      ┌───────────────────────────┐   ┌───────────────────────────┐
-      │ Dense Vector Index        │   │ Sparse Keyword Index      │
-      │ (Gemini text-embedding)   │   │ (BM25 Okapi)              │
-      └─────────────┬─────────────┘   └─────────────┬─────────────┘
-                    │                               │
-                    └───────────────┬───────────────┘
-                                    │
-┌──────────────────────────┐        │
-│ User Follow-up Query     │        │
-└────────────┬─────────────┘        │
-             │                      │
-             ▼                      │
-┌──────────────────────────┐        │
-│ Query Contextualization  │        │
-│ (Pronoun/Context Rewrite)│        │
-└────────────┬─────────────┘        │
-             │                      │
-             ▼                      ▼
+            ┌───────────────────────┐ ┌───────────────────────────┐
+            │ Layout-Aware Text     │ │ Vector Table Extraction   │
+            │ (pypdf layout mode)   │ │ (pdfplumber)              │
+            └───────────┬───────────┘ └─────────────┬─────────────┘
+                        │                           │
+                        ▼                           ▼
+            ┌───────────────────────┐ ┌───────────────────────────┐
+            │ Recursive Chunking    │ │ Markdown Table Formatting │
+            │ (chunk_type="text")   │ │ (chunk_type="table")      │
+            └───────────┬───────────┘ └─────────────┬─────────────┘
+                        │                           │
+                        └─────────────┬─────────────┘
+                                      │
+                                      ▼
+                        ┌───────────────────────────┐
+                        │ Hybrid Embedding & BM25   │
+                        │ • Dense: Gemini 768-dim   │
+                        │ • Sparse: BM25 Okapi      │
+                        └─────────────┬─────────────┘
+                                      │
+┌──────────────────────────┐          │
+│ User Follow-up Query     │          │
+└────────────┬─────────────┘          │
+             │                        │
+             ▼                        │
+┌──────────────────────────┐          │
+│ Query Contextualization  │          │
+│ (Pronoun/Context Rewrite)│          │
+└────────────┬─────────────┘          │
+             │                        │
+             ▼                        ▼
 ┌───────────────────────────────────────────────────┐
 │ Reciprocal Rank Fusion (RRF Hybrid Search)        │
 │ Combines Semantic Vectors + BM25 Exact Keywords   │
@@ -51,39 +52,63 @@ The **Academic Document Assistant** uses **Hybrid RAG (Retrieval-Augmented Gener
                             │
                             ▼
 ┌───────────────────────────────────────────────────┐
+│ Optional Cross-Encoder Reranking                  │
+│ (Re-scores candidate pool by token interaction)   │
+└───────────────────────────┬───────────────────────┘
+                            │
+                            ▼
+┌───────────────────────────────────────────────────┐
 │ Anti-Hallucination Guardrail                      │
-│ (Similarity Threshold Cutoff: cosine >= 0.40)     │
+│ (Similarity Cutoff: cosine >= 0.40)               │
 └─────────────┬─────────────────────────────────────┘
               │
-              ├─── [Below Cutoff] ──► "I don't know" (Zero Hallucination)
+              ├─── [Below Cutoff] ──► "I don't know..." (Zero Hallucination)
               │
               └─── [Above Cutoff]
                             │
                             ▼
 ┌───────────────────────────────────────────────────┐
-│ Grounded LLM Generation (Gemini 1.5 Flash)        │
-│ • Strictly bound to context                       │
+│ Grounded LLM Generation (Gemini 2.0 Flash)        │
+│ • Strictly bound to retrieved context             │
 │ • LaTeX mathematical formula formatting           │
-│ • Precise [Doc: name, Page: N] source citations   │
 └───────────────────────────┬───────────────────────┘
                             │
                             ▼
 ┌───────────────────────────────────────────────────┐
-│ RAG Triad Quantitative Evaluation                 │
-│ Faithfulness • Context Relevance • Latency        │
+│ Claim-Level Citation Verification & Filtering     │
+│ Enforces [Document: filename, Page: N] on claims  │
+│ Drops unsupported sentences; triggers abstention  │
 └───────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. Deep Dive: Key Technical Components
+## 2. Comparison with the Base Research Paper
 
-### A. Layout-Aware PDF Extraction
-* **Problem in Naive RAG:** Academic papers (IEEE, ACM, Springer, arXiv) use 2-column layouts. Standard PDF text extraction reads left-to-right across the page, interleaving Column 1 and Column 2 into garbled text.
-* **Our Solution:** We use `pypdf` with `extraction_mode="layout"`. It respects physical column boundaries, extracting column 1 sequentially before column 2.
+Our design is directly informed by *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*, but engineered specifically for student-accessible, cost-free, and auditable academic use:
+
+| Dimension | Base Research Paper | Academic Document Assistant (This Project) |
+| :--- | :--- | :--- |
+| **Focus** | Local SLM inference & figure visual question answering | Citation auditability, claim-level verification & zero-cost cloud deployment |
+| **Visual Elements** | Multi-modal vision encoder (PaliGemma/LLaVA) | Text & Vector Table Extraction to Markdown (`pdfplumber`) |
+| **Compute Requirements** | Dedicated workstation with 16GB-24GB VRAM GPU | 100% Free Streamlit Community Cloud (runs within 1GB RAM) |
+| **Reranking Strategy** | Heavy local transformer cross-encoder | Configurable reranker: `CrossEncoder` with fast in-memory token interaction fallback |
+| **Citation Precision** | Document / passage level | **Exact claim-level formatting:** `[Document: filename, Page: N]` on every factual statement |
+| **Hallucination Control**| Model parameters & temperature | **Dual-layer guardrail:** Threshold cutoff + Post-generation claim filtering |
+| **Cost** | GPU compute hours | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
+
+---
+
+## 3. Deep Dive: Key Technical Components
+
+### A. Layout-Aware PDF & Table Extraction
+* **Problem in Naive RAG:** Academic papers (IEEE, ACM, Springer, arXiv) use 2-column layouts. Standard text extraction reads left-to-right, mixing up columns. Moreover, tables with experimental results become jumbled strings of numbers.
+* **Our Solution:**
+  1. We use `pypdf` with `extraction_mode="layout"` to read column 1 sequentially before column 2.
+  2. We use `pdfplumber` to detect vector table bounding boxes, converting cell grids into structured GitHub Markdown with preserved columns (`Model`, `BLEU`, `Speedup`, `Complexity`). Table chunks are tagged with `chunk_type="table"` and `table_idx`.
 
 ### B. Recursive Semantic Boundary Chunking
-* **Problem in Naive RAG:** Fixed-character slicing (`text[start:start+800]`) slices words, equations, and sentences in half (e.g., cutting `Attention(Q, K, V)` into two uninterpretable fragments).
+* **Problem in Naive RAG:** Fixed-character slicing (`text[start:start+800]`) slices words, equations, and sentences in half.
 * **Our Solution:** A recursive separator hierarchy:
   1. `\n\n` (Paragraph boundaries)
   2. `\n` (Line breaks)
@@ -92,7 +117,7 @@ The **Academic Document Assistant** uses **Hybrid RAG (Retrieval-Augmented Gener
 * This ensures every chunk represents a coherent, complete academic statement with a sliding overlap window (120 characters) for context continuity.
 
 ### C. Hybrid Search with Reciprocal Rank Fusion (RRF)
-* **Why Dense Alone Fails:** Dense vectors (embeddings) excel at abstract semantics (e.g., matching "error rate reduction" with "top-1 accuracy"), but struggle with exact academic tokens, formula constants (e.g., $\beta_1 = 0.9$), theorem names, and acronyms.
+* **Why Dense Alone Fails:** Dense vectors excel at abstract semantics, but struggle with exact academic constants (e.g., $\beta_1 = 0.9$), theorem names, and acronyms.
 * **Why Sparse (BM25) Alone Fails:** BM25 only matches exact keywords and misses synonymous explanations.
 * **Our Solution:** We combine both using **Reciprocal Rank Fusion (RRF)**:
 
@@ -102,6 +127,15 @@ Where:
 * $k = 60$ is the standard smoothing constant that prevents high ranks from dominating.
 * $w_{\text{dense}} = 0.6$ (Semantic priority)
 * $w_{\text{sparse}} = 0.4$ (Exact keyword priority)
+
+### D. Optional Cross-Encoder Reranking
+* While RRF merges candidate ranks efficiently, cross-attention between the query and candidate chunk provides deeper semantic relevance scoring.
+* Our system allows users to toggle reranking on or off in the sidebar settings. It supports `cross-encoder/ms-marco-MiniLM-L6-v2` via `sentence-transformers`, with an integrated token-interaction scorer and safe fallback if heavy PyTorch dependencies are not installed.
+
+### E. Claim-Level Citation Checking & Anti-Hallucination Guardrail
+* Every factual sentence generated by the model must cite its source in the format `[Document: filename, Page: N]`.
+* Before presenting the answer to the user, `verify_and_filter_citations` checks each sentence against the retrieved chunks. Unsupported sentences are removed. If no sentence is grounded, the system abstains:
+  > *"I don't know — that information is not in the uploaded documents."*
 
 ### D. Conversational Memory via Query Contextualization
 * **Problem in Naive RAG:** If a user asks "What is its training objective?", standard vector search embeds the literal string "What is its training objective?" and misses the subject.

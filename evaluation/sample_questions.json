@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q1_factual_math",
+    "category": "factual",
+    "question": "What is the mathematical formulation of scaled dot-product attention?",
+    "ground_truth_page": 1,
+    "ground_truth_tokens": ["softmax", "QK^T", "sqrt(d_k)", "Attention(Q, K, V)"],
+    "expected_answer": "Attention(Q, K, V) = softmax((Q K^T) / sqrt(d_k)) * V, where queries and keys have dimension d_k and values have dimension d_v.",
+    "should_abstain": false
+  },
+  {
+    "id": "q2_factual_optimizer",
+    "category": "factual",
+    "question": "What optimizer and hyperparameters were used for training?",
+    "ground_truth_page": 1,
+    "ground_truth_tokens": ["Adam", "beta_1 = 0.9", "beta_2 = 0.98", "10^-9", "4000"],
+    "expected_answer": "The model was trained using the Adam optimizer with beta_1 = 0.9, beta_2 = 0.98, epsilon = 10^-9, and 4000 warmup steps.",
+    "should_abstain": false
+  },
+  {
+    "id": "q3_factual_dimensions",
+    "category": "factual",
+    "question": "What are the values of d_model and number of attention heads in the base model?",
+    "ground_truth_page": 1,
+    "ground_truth_tokens": ["512", "8", "64"],
+    "expected_answer": "The model uses d_model = 512, with h = 8 parallel attention heads, and d_k = d_v = 64.",
+    "should_abstain": false
+  },
+  {
+    "id": "q4_table_bleu",
+    "category": "table",
+    "question": "According to Table 1, what BLEU score did the Scaled Dot-Product Attention achieve, and what was its speedup factor?",
+    "ground_truth_page": 2,
+    "ground_truth_tokens": ["28.4", "3.5x", "Table 1"],
+    "expected_answer": "According to Table 1, Scaled Dot-Product Attention achieved a BLEU score of 28.4 with a 3.5x speedup.",
+    "should_abstain": false
+  },
+  {
+    "id": "q5_table_complexity",
+    "category": "table",
+    "question": "Based on the benchmark table, what is the computational complexity per layer of the Recurrent Baseline (LSTM) compared to Self-Attention?",
+    "ground_truth_page": 2,
+    "ground_truth_tokens": ["O(n * d^2)", "O(n^2 * d)", "Table 1"],
+    "expected_answer": "In Table 1, the Recurrent Baseline (LSTM) has a complexity per layer of O(n * d^2), whereas Self-Attention has a complexity of O(n^2 * d).",
+    "should_abstain": false
+  },
+  {
+    "id": "q6_conversational_followup_limitations",
+    "category": "conversational",
+    "question": "What are the primary computational limitations of this self-attention architecture?",
+    "ground_truth_page": 2,
+    "ground_truth_tokens": ["O(n^2)", "quadratic", "memory", "sequence length"],
+    "expected_answer": "The primary limitation is the quadratic computational and memory complexity O(n^2) with respect to sequence length n, making long document processing expensive.",
+    "should_abstain": false
+  },
+  {
+    "id": "q7_conversational_followup_references",
+    "category": "conversational",
+    "question": "Which foundational papers or authors are cited regarding layer normalization and the attention mechanism?",
+    "ground_truth_page": 2,
+    "ground_truth_tokens": ["Vaswani", "Ba", "Layer Normalization"],
+    "expected_answer": "The paper cites Vaswani et al. (2017) for Attention Is All You Need and Ba et al. (2016) for Layer Normalization.",
+    "should_abstain": false
+  },
+  {
+    "id": "q8_abstain_worldcup",
+    "category": "abstention",
+    "question": "Who won the 1994 FIFA World Cup soccer championship?",
+    "ground_truth_page": null,
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "q9_abstain_capital",
+    "category": "abstention",
+    "question": "What is the capital city of Australia?",
+    "ground_truth_page": null,
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "q10_abstain_quantum",
+    "category": "abstention",
+    "question": "What is the mathematical formulation of the Schrodinger wave equation for a quantum particle?",
+    "ground_truth_page": null,
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "should_abstain": true
+  }
+]

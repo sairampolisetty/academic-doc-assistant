@@ -24,10 +24,13 @@ from rag_engine import (
     embed_single_query,
     embed_texts_batched,
     evaluate_rag_triad,
+    extract_document_content,
     extract_text_from_pdf,
     generate_grounded_answer,
     generate_grounded_answer_stream,
     hybrid_search,
+    rerank_candidates,
+    verify_and_filter_citations,
 )
 
 load_dotenv()
@@ -147,16 +150,23 @@ st.markdown(
         position: fixed !important;
         top: 0.5rem !important;
         left: 0.5rem !important;
-        background: rgba(30, 30, 30, 0.9) !important;
-        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        background: #1e293b !important;
+        border: 1px solid #3b82f6 !important;
+        color: #ffffff !important;
         border-radius: 8px !important;
-        padding: 4px 6px !important;
+        padding: 6px 10px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+    }
+    [data-testid="collapsedControl"] svg {
+        fill: #ffffff !important;
+        stroke: #ffffff !important;
     }
 
     /* 3. Hide Footer ("Made with Streamlit") */
     footer, [data-testid="stFooter"] {
         visibility: hidden !important;
         display: none !important;
+        height: 0 !important;
     }
 
     /* 4. Hide Streamlit Cloud viewer toolbar & badges (avatar, red crown button, manage app) */
@@ -178,6 +188,8 @@ st.markdown(
         display: none !important;
         opacity: 0 !important;
         pointer-events: none !important;
+        height: 0 !important;
+        width: 0 !important;
     }
     </style>
     """,
@@ -200,7 +212,7 @@ def index_documents(files, key: str):
             name = getattr(f, "name", f"document_{i+1}.pdf")
             doc_names.append(name)
             try:
-                pages = extract_text_from_pdf(f)
+                pages, tables = extract_document_content(f)
             except Exception as e:
                 st.error(f"Failed to read {name}: {e}")
                 continue
@@ -209,7 +221,7 @@ def index_documents(files, key: str):
                 st.warning(f"No readable text in {name}. It might be a scanned image.")
                 continue
 
-            chunks, metas = chunk_academic_pages(name, pages, chunk_size=800, overlap=120)
+            chunks, metas = chunk_academic_pages(name, pages, tables=tables, chunk_size=800, overlap=120)
             all_chunks.extend(chunks)
             all_metas.extend(metas)
 
@@ -290,9 +302,77 @@ with st.sidebar:
     # Settings
     top_k: int = 4
     dense_ratio: float = 0.6
+    use_reranker: bool = True
     with st.expander("Settings"):
         top_k = st.slider("Passages retrieved", 2, 8, 4)
         dense_ratio = st.slider("Dense / Sparse balance", 0.0, 1.0, 0.6, 0.1)
+        use_reranker = st.toggle(
+            "Use reranker",
+            value=True,
+            help="Apply Cross-Encoder reranking to hybrid retrieval candidates",
+        )
+
+    # Knowledge Base (.npz) Export / Import
+    with st.expander("Knowledge Base (.npz)"):
+        st.caption("Save or restore precomputed embeddings with zero API cost.")
+        if st.session_state.chunks and st.session_state.embeddings is not None:
+            import io
+            npz_buf = io.BytesIO()
+            np.savez_compressed(
+                npz_buf,
+                chunks=np.array(st.session_state.chunks, dtype=object),
+                docs=np.array([m["doc"] for m in st.session_state.metas]),
+                pages=np.array([m["page"] for m in st.session_state.metas]),
+                chunk_ids=np.array([m["chunk_id"] for m in st.session_state.metas]),
+                chunk_types=np.array([m.get("chunk_type", "text") for m in st.session_state.metas]),
+                vectors=st.session_state.embeddings,
+            )
+            st.download_button(
+                "Export Knowledge Base (.npz)",
+                data=npz_buf.getvalue(),
+                file_name="academic_knowledge_base.npz",
+                mime="application/octet-stream",
+                use_container_width=True,
+            )
+
+        uploaded_kb = st.file_uploader(
+            "Import .npz Knowledge Base",
+            type=["npz"],
+            key="kb_npz_uploader",
+        )
+        if uploaded_kb is not None:
+            try:
+                data = np.load(uploaded_kb, allow_pickle=True)
+                loaded_chunks = [str(c) for c in data["chunks"]]
+                docs = [str(d) for d in data["docs"]]
+                pages = [int(p) for p in data["pages"]]
+                chunk_ids = [str(cid) for cid in data["chunk_ids"]]
+                chunk_types = (
+                    [str(ct) for ct in data["chunk_types"]]
+                    if "chunk_types" in data
+                    else ["text"] * len(loaded_chunks)
+                )
+
+                loaded_metas = []
+                for idx in range(len(loaded_chunks)):
+                    loaded_metas.append({
+                        "doc": docs[idx],
+                        "page": pages[idx],
+                        "chunk_id": chunk_ids[idx],
+                        "chunk_type": chunk_types[idx],
+                        "char_count": len(loaded_chunks[idx]),
+                    })
+
+                st.session_state.chunks = loaded_chunks
+                st.session_state.metas = loaded_metas
+                st.session_state.embeddings = data["vectors"]
+                st.session_state.bm25_index = build_bm25_index(loaded_chunks)
+                st.session_state.active_docs = list(dict.fromkeys(docs))
+                st.session_state.messages = []
+                st.success(f"Imported {len(loaded_chunks)} passages across {len(st.session_state.active_docs)} document(s)!")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Failed to load .npz file: {e}")
 
     # Viva Benchmark Tool
     with st.expander("Benchmark Evaluation"):
@@ -315,8 +395,12 @@ with st.sidebar:
                         st.session_state.embeddings,
                         st.session_state.chunks,
                         st.session_state.bm25_index,
-                        k=top_k,
+                        k=top_k * 2 if use_reranker else top_k,
                     )
+                    if use_reranker and hits:
+                        hits, _ = rerank_candidates(
+                            bench_query, hits, st.session_state.chunks, top_k=top_k, use_reranker=True
+                        )
                     top_cos = hits[0][2] if hits else 0.0
                     if not hits or top_cos < SIMILARITY_CUTOFF:
                         ans = IDONTKNOW
@@ -426,32 +510,40 @@ if not st.session_state.messages:
     if not st.session_state.chunks:
         st.markdown(
             """
-            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.25rem;">
-                <h4 style="margin-top:0; margin-bottom: 0.35rem; font-size: 1.05rem;">Choose a document to start:</h4>
-                <p style="color: #888; font-size: 0.85rem; margin-bottom: 1rem;">Load the built-in research paper instantly, or upload any PDF from your device.</p>
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;">
+                <h4 style="margin-top:0; margin-bottom: 0.35rem; font-size: 1.1rem; color: #f3f4f6;">Start by Loading a Document</h4>
+                <p style="color: #9ca3af; font-size: 0.88rem; margin-bottom: 1rem;">
+                    Load the built-in research paper instantly, or upload any PDF directly below.
+                </p>
+                <div style="font-size: 0.82rem; color: #60a5fa; margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
+                    <span>📱 <strong>Mobile tip:</strong> Tap the <strong>&gt;&gt;</strong> button at the top-left to open settings anytime.</span>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+
         col_m1, col_m2 = st.columns([1, 1])
         with col_m1:
-            if st.button("Load sample paper", type="primary", use_container_width=True, key="main_load_sample_btn"):
+            if st.button("📄 Load sample paper", type="primary", use_container_width=True, key="main_load_sample_btn"):
                 if load_sample_document(api_key):
                     st.rerun()
                 else:
                     st.error("Sample document not found in sample_docs/.")
         with col_m2:
-            st.caption("Auto-indexes the landmark *Attention is All You Need* paper.")
+            st.caption("Auto-indexes the landmark *Attention is All You Need* paper (including formulas and Table 1 benchmark).")
 
-        st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
-        with st.expander("Or upload your own PDF file", expanded=False):
-            main_uploaded_files = st.file_uploader(
-                "Choose PDF file(s)",
-                type=["pdf"],
-                accept_multiple_files=True,
-                key="main_welcome_pdf_uploader",
-            )
-            if st.button("Index and Start Chatting", type="secondary", disabled=not main_uploaded_files, use_container_width=True, key="main_welcome_process_btn"):
+        st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
+        st.markdown("**Or upload your own PDF:**")
+        main_uploaded_files = st.file_uploader(
+            "Choose PDF file(s)",
+            type=["pdf"],
+            accept_multiple_files=True,
+            key="main_welcome_pdf_uploader",
+            label_visibility="collapsed",
+        )
+        if main_uploaded_files:
+            if st.button("🚀 Process and Start Chatting", type="primary", use_container_width=True, key="main_welcome_process_btn"):
                 if index_documents(main_uploaded_files, api_key):
                     st.success("Document indexed successfully.")
                     st.rerun()
@@ -477,11 +569,14 @@ if not st.session_state.messages:
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
+        if msg.get("retrieval_mode") and msg["role"] == "assistant":
+            st.caption(f"Mode: {msg['retrieval_mode']}")
         if msg.get("sources"):
             with st.expander(f"Sources ({len(msg['sources'])})"):
                 for text, meta, rrf_score, cos_score in msg["sources"]:
+                    type_badge = " [Table]" if meta.get("chunk_type") == "table" else ""
                     st.markdown(
-                        f"**{meta['doc']}** (Page {meta['page']}) — *Relevance: {cos_score:.2f}*"
+                        f"**{meta['doc']}** (Page {meta['page']}){type_badge} — *Relevance: {cos_score:.2f}*"
                     )
                     st.caption(text[:400] + ("..." if len(text) > 400 else ""))
                     st.divider()
@@ -511,6 +606,7 @@ if user_input and not is_busy:
         t0 = time.time()
         sources = []
         retrieved_triples = []
+        retrieval_mode = "Direct Response"
 
         # Run retrieval if documents are loaded
         if st.session_state.chunks:
@@ -518,17 +614,27 @@ if user_input and not is_busy:
                 # Fast embedding of the query
                 q_vec = embed_single_query(user_input, api_key)
 
-                # Hybrid search (Dense + BM25 via RRF)
+                # Candidate retrieval pool
+                candidate_k = top_k * 2 if use_reranker else top_k
                 hits = hybrid_search(
                     query=user_input,
                     query_vec=q_vec,
                     matrix=st.session_state.embeddings,
                     chunks=st.session_state.chunks,
                     bm25_index=st.session_state.bm25_index,
-                    k=top_k,
+                    k=candidate_k,
                     dense_weight=dense_ratio,
                     sparse_weight=round(1.0 - dense_ratio, 2),
                 )
+
+                if hits:
+                    hits, retrieval_mode = rerank_candidates(
+                        query=user_input,
+                        candidates=hits,
+                        chunks=st.session_state.chunks,
+                        top_k=top_k,
+                        use_reranker=use_reranker,
+                    )
 
             top_cosine = hits[0][2] if hits else 0.0
             if hits and top_cosine >= SIMILARITY_CUTOFF:
@@ -540,6 +646,8 @@ if user_input and not is_busy:
                     (st.session_state.chunks[idx], st.session_state.metas[idx], rrf_score, cos_score)
                     for idx, rrf_score, cos_score, bm25_score in hits
                 ]
+            else:
+                retrieval_mode += " [Low Confidence]"
 
         # Unified ChatGPT-style streaming for ALL questions
         try:
@@ -566,23 +674,33 @@ if user_input and not is_busy:
         if not answer or not isinstance(answer, str):
             answer = IDONTKNOW
 
+        # Post-generation claim-level citation check
+        if retrieved_triples and not answer.startswith(IDONTKNOW):
+            verified_answer, is_grounded, cit_stats = verify_and_filter_citations(
+                answer, retrieved_triples, st.session_state.active_docs
+            )
+            if verified_answer != answer:
+                answer = verified_answer
+
         is_valid_answer = not answer.startswith(IDONTKNOW)
         if sources and is_valid_answer:
             with st.expander(f"Sources ({len(sources)})"):
                 for text, meta, rrf_score, cos_score in sources:
+                    type_badge = " [Table]" if meta.get("chunk_type") == "table" else ""
                     st.markdown(
-                        f"**{meta['doc']}** (Page {meta['page']}) — *Relevance: {cos_score:.2f}*"
+                        f"**{meta['doc']}** (Page {meta['page']}){type_badge} — *Relevance: {cos_score:.2f}*"
                     )
                     st.caption(text[:400] + ("..." if len(text) > 400 else ""))
                     st.divider()
 
-        st.caption(f"Answered in {elapsed:.1f}s.")
+        st.caption(f"Answered in {elapsed:.1f}s | Retrieval: {retrieval_mode}")
 
         # Save assistant message to session history
         st.session_state.messages.append({
             "role": "assistant",
             "content": answer,
             "sources": sources if is_valid_answer else [],
+            "retrieval_mode": retrieval_mode,
         })
 
     st.session_state.is_generating = False

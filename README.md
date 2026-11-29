@@ -15,29 +15,96 @@
 Most student RAG projects use naive character splitting and basic single-prompt retrieval. This project implements state-of-the-art information retrieval techniques with zero paid subscriptions:
 
 1. **Hybrid Retrieval (Dense + Sparse with RRF):**
-   * Combines **Dense Semantic Embeddings** (`gemini-text-embedding-004`) with **Sparse Keyword Matching** (`BM25 Okapi`).
+   * Combines **Dense Semantic Embeddings** (`gemini-embedding-001`) with **Sparse Keyword Matching** (`BM25 Okapi`).
    * Fuses candidate rankings using **Reciprocal Rank Fusion (RRF)**:
      $$\text{RRF}(d) = \frac{0.6}{60 + \text{rank}_{\text{dense}}(d)} + \frac{0.4}{60 + \text{rank}_{\text{sparse}}(d)}$$
    * Accurately catches both abstract concepts and exact technical tokens, formulas, and acronyms.
 
-2. **Layout-Aware Academic PDF Parsing:**
-   * Utilizes layout-preserving extraction to parse **two-column academic papers** (IEEE, ACM, arXiv) sequentially without intermingling column text.
+2. **Optional Cross-Encoder Reranking:**
+   * Re-evaluates top RRF candidates with deep token-level cross-interaction (`cross-encoder/ms-marco-MiniLM-L6-v2` or fast localized cross-scorer).
+   * Elevates the most relevant table or paragraph directly to Rank 1.
+   * Toggleable in real time via the UI settings sidebar.
 
-3. **Recursive Boundary Chunking:**
-   * Respects natural grammatical boundaries (`\n\n` $\rightarrow$ `\n` $\rightarrow$ `.` $\rightarrow$ `;` $\rightarrow$ ` `).
-   * Never slices formulas, words, or sentences mid-character.
+3. **PDF Table Extraction to Searchable Markdown:**
+   * Extracts vector tables page-by-page using `pdfplumber`.
+   * Converts structured data into clean GitHub-Flavored Markdown (`chunk_type="table"`).
+   * Makes tabular numerical benchmarks, BLEU scores, and speedups directly searchable alongside text.
 
-4. **Conversational Query Contextualization:**
-   * Automatically resolves pronouns and follow-up queries (e.g., *"What are its main limitations?"* $\rightarrow$ *"What are the limitations of the Scaled Cosine Attention mechanism?"*).
+4. **Claim-Level Citation Verification & Anti-Hallucination Cutoff:**
+   * Every factual statement is strictly verified and labeled: `[Document: filename, Page: N]`.
+   * Unverified statements are stripped. If no claims are grounded, the system abstains:
+     > *"I don't know — that information is not in the uploaded documents."*
 
-5. **Built-in RAG Triad Benchmarking (Viva Ready):**
-   * Features an interactive evaluation panel measuring **Faithfulness**, **Context Relevance**, and **Answer Relevance** to quantitatively prove zero hallucination.
+5. **Built-in Reproducible Benchmark Suite (`evaluate.py`):**
+   * Automatically benchmarks 4 modes: **Dense Only**, **BM25 Only**, **Hybrid RRF**, and **Hybrid RRF + Reranker**.
+   * Measures **Recall@5**, **MRR**, **Precision@1**, **Faithfulness**, **Answer Relevance**, **Citation Accuracy**, and **Abstention Accuracy**.
 
 6. **Academic Utility Suite:**
    * **LaTeX Math Rendering:** Displays formulas cleanly ($E = mc^2$ and block equations).
    * **Executive Research Briefs:** 1-click synthesis of Problem, Methodology, Results, and Limitations.
    * **BibTeX Exporter:** Instant `@article` reference formatting.
-   * **Persistent Knowledge Base:** Export and import pre-computed embeddings as `.npz` files.
+   * **Persistent Knowledge Base:** Export and import pre-computed embeddings as `.npz` files with zero API costs on reload.
+
+---
+
+## ⚖️ Comparison: Base Paper vs. This Project
+
+This project is inspired by the research paper *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*, but engineered specifically for accessible, auditable, and student-friendly deployment:
+
+| Dimension | Base Research Paper | Academic Document Assistant (This Project) |
+| :--- | :--- | :--- |
+| **Primary Strength** | Multimodal figure understanding & local SLM privacy | Page-level citation accuracy, claim verification & zero-cost web deployment |
+| **Document Figures** | Multimodal vision encoder (PaliGemma / LLaVA) | Layout-aware text + vector table extraction to Markdown (`pdfplumber`) *(No raw diagram vision yet)* |
+| **Table Parsing** | Vision-based bounding box extraction | Vector boundary parsing converted to GitHub Markdown tables |
+| **Candidate Reranking**| Local heavy Cross-Encoder | Dual-engine reranker: `CrossEncoder` with safe in-memory token interaction fallback |
+| **Citation Precision** | Chunk / Document-level retrieval | **Claim-level citations** formatted strictly as `[Document: filename, Page: N]` |
+| **Hallucination Control**| Model-dependent generation | **Dual-layer guardrail**: Similarity cutoff ($< 0.40$) + Post-generation claim verification |
+| **Hardware Required** | 16 GB - 24 GB VRAM GPU | Runs smoothly on standard CPU / 100% Free Streamlit Cloud (1 GB RAM) |
+| **Academic Utilities** | None (Raw benchmark script) | LaTeX rendering, BibTeX generator, Research Briefs, `.npz` Knowledge Base export/import |
+| **Hosting Cost** | Dedicated GPU server costs | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
+
+### 🔍 Honest Limitations
+* **No Full Diagram Vision:** While tables are extracted into clean Markdown text, raster image diagrams (e.g. flowcharts, architecture diagrams) are not yet visually parsed.
+* **API Dependency:** Uses Google Gemini free-tier API rather than running a fully offline local model weights file.
+* **Evaluation Scope:** The built-in benchmark dataset contains 10 rigorous academic questions designed for clear verification rather than tens of thousands of automated crawl queries.
+
+---
+
+## 🏛️ System Architecture Flow
+
+```
+PDF Document
+    │
+    ├──► Layout-Aware Text Extraction (pypdf layout mode) ──► Recursive Semantic Chunking [chunk_type: text]
+    │                                                                   │
+    └──► Vector Table Extraction (pdfplumber) ──► Markdown Conversion ──► [chunk_type: table]
+                                                                        │
+                                                                        ▼
+                                                   Gemini Embeddings + BM25 Okapi Indexing
+                                                                        │
+                                                                        ▼
+User Query ──► Contextual Query Rewrite ──► Hybrid Retrieval (Reciprocal Rank Fusion)
+                                                                        │
+                                                                        ▼
+                                                        Optional Cross-Encoder Reranking
+                                                                        │
+                                                                        ▼
+                                                    Anti-Hallucination Cutoff (>= 0.40)
+                                                                        │
+                                                                        ├─── [< 0.40] ──► "I don't know..."
+                                                                        │
+                                                                        └─── [>= 0.40]
+                                                                                │
+                                                                                ▼
+                                                                Grounded LLM Generation
+                                                                                │
+                                                                                ▼
+                                                            Claim-Level Citation Verification
+                                                            [Document: filename, Page: N]
+                                                                                │
+                                                                                ▼
+                                                                Final Answer + Source Badges
+```
 
 ---
 

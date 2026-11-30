@@ -18,6 +18,7 @@ import rag_engine
 importlib.reload(rag_engine)
 
 from rag_engine import (
+    CROSS_ENCODER_AVAILABLE,
     IDONTKNOW,
     SIMILARITY_CUTOFF,
     build_bm25_index,
@@ -97,24 +98,73 @@ st.markdown(
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
-    /* 2. Main Centered Chat Container (Compact, Modern & Gap-Free) */
+    /* Total Elimination of Streamlit Header & Toolbar dead space */
+    header[data-testid="stHeader"],
+    .stAppHeader,
+    [data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    header {
+        display: none !important;
+        height: 0px !important;
+        min-height: 0px !important;
+        max-height: 0px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        visibility: hidden !important;
+        border: none !important;
+    }
+
+    /* Zero out all top padding on application root and main section */
+    [data-testid="stAppViewContainer"],
+    [data-testid="stAppViewContainer"] > section,
+    [data-testid="stMain"],
+    .stMain,
+    section.stMain,
+    #Main {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+
+    /* 2. Main Centered Chat Container - Strict Top Zeroing across all Streamlit versions */
+    .stMainBlockContainer,
+    [data-testid="stMainBlockContainer"],
+    .block-container,
+    [data-testid="stBlockContainer"],
+    div.block-container,
+    .stMain .block-container,
+    section.stMain .block-container,
     .main .block-container {
-        max-width: 48rem;
-        margin: 0 auto;
-        padding-top: 1rem !important;
-        padding-bottom: 5.5rem !important;
+        max-width: 52rem !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        margin-top: 0 !important;
+        padding-top: 0.35rem !important;
+        padding-bottom: 6.5rem !important;
     }
 
     @media (max-width: 768px) {
-        .main .block-container {
-            padding-left: 0.85rem !important;
-            padding-right: 0.85rem !important;
-            padding-top: 1rem !important;
-            padding-bottom: 5.5rem !important;
+        .stMainBlockContainer,
+        [data-testid="stMainBlockContainer"],
+        .block-container,
+        [data-testid="stBlockContainer"],
+        div.block-container {
+            padding-left: 0.65rem !important;
+            padding-right: 0.65rem !important;
+            padding-top: 0.25rem !important;
+            padding-bottom: 6rem !important;
         }
     }
 
-    /* 3. Hero Branding & Typography */
+    /* Tighten vertical gaps between elements in Main area */
+    [data-testid="stVerticalBlock"],
+    [data-testid="stVerticalBlockBorderWrapper"],
+    .stElementContainer {
+        gap: 0.35rem !important;
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+
+    /* 3. Hero Branding & Typography - Zero top gaps */
     .hero-badge {
         display: inline-flex;
         align-items: center;
@@ -122,56 +172,65 @@ st.markdown(
         background: rgba(99, 102, 241, 0.12);
         border: 1px solid rgba(99, 102, 241, 0.25);
         border-radius: 9999px;
-        padding: 3px 10px;
-        font-size: 0.72rem;
+        padding: 2px 9px;
+        font-size: 0.7rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         color: #a5b4fc;
-        margin-bottom: 0.35rem;
+        margin-top: 0 !important;
+        margin-bottom: 0.2rem !important;
     }
-    .hero-title {
-        font-size: 2.1rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 0.3rem;
+    .hero-title,
+    h1.hero-title,
+    h1 {
+        font-size: 1.85rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.03em !important;
+        line-height: 1.15 !important;
+        background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        margin-top: 0.1rem !important;
+        margin-bottom: 0.25rem !important;
+        padding: 0 !important;
     }
     .hero-sub {
-        font-size: 0.92rem;
+        font-size: 0.86rem;
         color: #94a3b8;
-        line-height: 1.45;
+        line-height: 1.35;
         max-width: 36rem;
-        margin: 0 auto 0.95rem auto;
+        margin: 0 auto 0.65rem auto !important;
+        padding: 0 !important;
     }
 
     @media (max-width: 768px) {
-        .hero-title { font-size: 1.6rem; }
-        .hero-sub { font-size: 0.85rem; margin-bottom: 0.75rem; }
+        .hero-title, h1.hero-title, h1 { font-size: 1.45rem !important; }
+        .hero-sub { font-size: 0.8rem; margin-bottom: 0.5rem !important; }
     }
 
     /* 4. Showcase Feature Cards Grid (Compact & Proportional) */
     .feature-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 0.65rem;
-        margin-bottom: 0.85rem;
+        gap: 0.45rem;
+        margin-bottom: 0.6rem;
     }
     @media (max-width: 640px) {
         .feature-grid {
             grid-template-columns: 1fr;
-            gap: 0.5rem;
+            gap: 0.35rem;
         }
     }
     .feature-card {
         background: rgba(255, 255, 255, 0.025);
         border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 12px;
-        padding: 0.75rem 0.95rem;
+        border-radius: 9px;
+        padding: 0.5rem 0.75rem;
         transition: all 0.15s ease;
         text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 9px;
     }
     .feature-card:hover {
         background: rgba(255, 255, 255, 0.04);
@@ -179,29 +238,30 @@ st.markdown(
     }
     .feature-icon {
         font-size: 1.15rem;
-        margin-bottom: 0.25rem;
+        line-height: 1;
+        flex-shrink: 0;
     }
     .feature-heading {
-        font-size: 0.88rem;
+        font-size: 0.82rem;
         font-weight: 600;
         color: #f3f4f6;
-        margin-bottom: 0.18rem;
+        margin-bottom: 0.1rem;
     }
     .feature-desc {
-        font-size: 0.76rem;
+        font-size: 0.71rem;
         color: #9ca3af;
-        line-height: 1.35;
+        line-height: 1.25;
     }
 
     /* 5. Custom Button Styling */
     div[data-testid="stButton"] button {
-        border-radius: 12px !important;
-        font-size: 0.9rem !important;
+        border-radius: 10px !important;
+        font-size: 0.85rem !important;
         font-weight: 500 !important;
         border: 1px solid rgba(255, 255, 255, 0.09) !important;
         background: rgba(255, 255, 255, 0.04) !important;
         color: #e5e7eb !important;
-        padding: 0.65rem 1rem !important;
+        padding: 0.42rem 0.85rem !important;
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
     }
     div[data-testid="stButton"] button:hover {
@@ -211,31 +271,83 @@ st.markdown(
         transform: translateY(-1px) !important;
     }
 
-    /* 6. Sidebar Drawer Styling */
-    [data-testid="stSidebar"] {
+    /* 6. Sidebar Drawer Styling - Absolute Zero Top Gap */
+    [data-testid="stSidebar"],
+    section[data-testid="stSidebar"],
+    .stSidebar {
         background-color: #17181c !important;
         border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding-top: 0 !important;
+        margin-top: 0 !important;
     }
 
-    /* Header (Zero vertical space overhead) */
-    header[data-testid="stHeader"] {
-        background: transparent !important;
-        visibility: visible !important;
-        display: block !important;
-        height: 1.5rem !important;
-        min-height: 1.5rem !important;
+    /* Take stSidebarHeader out of document flow so it adds ZERO vertical space */
+    [data-testid="stSidebarHeader"],
+    .stSidebarHeader {
+        position: absolute !important;
+        top: 0.45rem !important;
+        right: 0.55rem !important;
+        height: auto !important;
+        min-height: 0px !important;
+        width: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        margin-bottom: 0 !important;
         z-index: 100 !important;
-    }
-    header [data-testid="stHeaderActionElements"] {
-        visibility: visible !important;
-        display: flex !important;
+        background: transparent !important;
     }
 
-    /* Compact Sidebar Drawer */
-    [data-testid="stSidebarContent"] {
-        padding-top: 0.75rem !important;
-        padding-left: 0.85rem !important;
-        padding-right: 0.85rem !important;
+    [data-testid="stSidebarCollapseButton"] {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    [data-testid="stSidebarCollapseButton"] button {
+        height: 1.7rem !important;
+        width: 1.7rem !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 6px !important;
+    }
+
+    /* Compact Sidebar Content starting at the very top */
+    [data-testid="stSidebarContent"],
+    .stSidebarContent {
+        padding-top: 0.45rem !important;
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+        margin-top: 0 !important;
+    }
+
+    [data-testid="stSidebarUserContent"],
+    [data-testid="stSidebarContent"] > div:last-child {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+        gap: 0.35rem !important;
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+
+    /* Compact File Uploader in Sidebar */
+    [data-testid="stFileUploader"] {
+        padding: 0 !important;
+        margin-bottom: 0.35rem !important;
+    }
+    [data-testid="stFileUploader"] section {
+        padding: 0.35rem 0.6rem !important;
+        min-height: unset !important;
+        border-radius: 8px !important;
+    }
+    [data-testid="stFileUploader"] section small {
+        display: none !important;
     }
 
     /* Sidebar native toggle button */
@@ -378,11 +490,11 @@ with st.sidebar:
     # App Logo and Title
     st.markdown(
         """
-        <div style='display: flex; align-items: center; gap: 9px; margin-bottom: 0.65rem;'>
-            <div style='background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 8px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);'>🎓</div>
+        <div style='display: flex; align-items: center; gap: 9px; margin-top: 0; padding-top: 0; margin-bottom: 0.5rem; padding-right: 2.2rem;'>
+            <div style='background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 1rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35); flex-shrink: 0;'>🎓</div>
             <div>
-                <div style='font-weight: 700; font-size: 0.95rem; color: #f3f4f6; letter-spacing: -0.02em;'>Academic AI</div>
-                <div style='font-size: 0.68rem; color: #a5b4fc; font-weight: 600;'>GROUNDED RAG ASSISTANT</div>
+                <div style='font-weight: 700; font-size: 0.92rem; color: #f3f4f6; letter-spacing: -0.02em; line-height: 1.15;'>Academic AI</div>
+                <div style='font-size: 0.65rem; color: #a5b4fc; font-weight: 600; letter-spacing: 0.04em;'>GROUNDED RAG ASSISTANT</div>
             </div>
         </div>
         """,
@@ -465,10 +577,12 @@ with st.sidebar:
     # Settings
     with st.expander("⚙️ Retrieval Settings"):
         use_reranker = st.toggle(
-            "Deep search reranker",
+            "Use reranker",
             value=True,
-            help="Applies Cross-Encoder reranking on hybrid candidate passages for higher precision",
+            help="Applies candidate reranking for higher precision. Uses sentence-transformers Cross-Encoder if available, otherwise lightweight fallback.",
         )
+        engine_label = "Cross-Encoder (sentence-transformers)" if CROSS_ENCODER_AVAILABLE else "Lightweight Reranker Fallback"
+        st.caption(f"Active engine: `{engine_label}`")
         if st.button("🗑️ Clear chat history", use_container_width=True):
             st.session_state.messages = []
             st.session_state.recent_queries = []
@@ -532,36 +646,44 @@ if st.session_state.active_docs:
 if not st.session_state.messages and not st.session_state.get("is_generating"):
     st.markdown(
         """
-        <div style='text-align: center; padding: 0.2rem 0 0.4rem 0;'>
+        <div style='text-align: center; margin: 0; padding: 0 0 0.2rem 0;'>
             <div class='hero-badge'>
                 <span>✨</span> NEXT-GENERATION SCIENTIFIC RAG
             </div>
             <h1 class='hero-title'>Grounded Academic Intelligence</h1>
             <p class='hero-sub'>
-                A research-grade conversational AI assistant designed for scientific papers, lecture notes, and textbooks with <strong>strict zero-hallucination guardrails</strong> and <strong>claim-level page citations</strong>.
+                A research-grade conversational AI assistant designed for scientific papers and textbooks with <strong>strict zero-hallucination guardrails</strong> and <strong>claim-level page citations</strong>.
             </p>
         </div>
 
         <div class='feature-grid'>
             <div class='feature-card'>
                 <div class='feature-icon'>⚡</div>
-                <div class='feature-heading'>Hybrid RRF Retrieval</div>
-                <div class='feature-desc'>Combines high-dimensional semantic vectors (Gemini 768-dim) with exact BM25 Okapi keyword matching using Reciprocal Rank Fusion.</div>
+                <div>
+                    <div class='feature-heading'>Hybrid RRF Retrieval</div>
+                    <div class='feature-desc'>Combines high-dimensional semantic vectors with exact BM25 Okapi keywords.</div>
+                </div>
             </div>
             <div class='feature-card'>
                 <div class='feature-icon'>📊</div>
-                <div class='feature-heading'>Vector Table Extraction</div>
-                <div class='feature-desc'>Extracts complex multi-column PDF tables page-by-page into Markdown, making benchmark metrics, BLEU scores, and complexity queryable.</div>
+                <div>
+                    <div class='feature-heading'>Vector Table Extraction</div>
+                    <div class='feature-desc'>Extracts multi-column PDF tables page-by-page into searchable Markdown.</div>
+                </div>
             </div>
             <div class='feature-card'>
                 <div class='feature-icon'>📌</div>
-                <div class='feature-heading'>Claim-Level Citations</div>
-                <div class='feature-desc'>Every factual sentence is verified against retrieved chunks and labeled strictly with exact source coordinates: <code>[Document: ..., Page: N]</code>.</div>
+                <div>
+                    <div class='feature-heading'>Claim-Level Citations</div>
+                    <div class='feature-desc'>Every assertion is strictly verified with exact coordinates: <code>[Doc, Page]</code>.</div>
+                </div>
             </div>
             <div class='feature-card'>
                 <div class='feature-icon'>🛡️</div>
-                <div class='feature-heading'>Anti-Hallucination Cutoff</div>
-                <div class='feature-desc'>Deterministic similarity cutoff (cosine &lt; 0.40) guarantees the model abstains (<em>"I don't know..."</em>) rather than inventing answers.</div>
+                <div>
+                    <div class='feature-heading'>Anti-Hallucination Cutoff</div>
+                    <div class='feature-desc'>Cosine similarity cutoff (&lt; 0.38) ensures reliable abstention on unknowns.</div>
+                </div>
             </div>
         </div>
         """,
@@ -570,13 +692,7 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
 
     if not st.session_state.chunks:
         st.markdown(
-            """
-            <div style='background: rgba(99, 102, 241, 0.05); border: 1px dashed rgba(99, 102, 241, 0.25); border-radius: 10px; padding: 0.5rem 0.9rem; text-align: center; margin-bottom: 0.75rem;'>
-                <span style='font-size: 0.82rem; color: #cbd5e1;'>
-                    👈 <strong>To start:</strong> Open the left drawer to <strong>Load the sample paper</strong> or <strong>upload any PDF</strong>.
-                </span>
-            </div>
-            """,
+            "<div style='text-align: center; font-size: 0.78rem; color: #64748b; margin: 0.35rem 0;'>👈 Open menu to load sample research paper or upload a PDF to begin</div>",
             unsafe_allow_html=True,
         )
     else:
@@ -603,9 +719,10 @@ for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         if msg.get("sources") and msg["role"] == "assistant":
-            with st.expander(f"Verified Sources ({len(msg['sources'])})"):
+            ret_mode_str = f" • {msg['retrieval_mode']}" if msg.get("retrieval_mode") else ""
+            with st.expander(f"Verified Sources ({len(msg['sources'])}){ret_mode_str}"):
                 for text, meta, rrf_score, cos_score in msg["sources"]:
-                    badge = " [Table]" if meta.get("chunk_type") == "table" else ""
+                    badge = " [Table]" if meta.get("chunk_type") == "table" else (" [Figure Caption]" if meta.get("chunk_type") == "figure_caption" else "")
                     st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
                     st.caption(text[:300] + ("..." if len(text) > 300 else ""))
                     st.divider()
@@ -725,9 +842,9 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
 
         is_valid_answer = not final_answer.startswith(IDONTKNOW)
         if sources and is_valid_answer:
-            with st.expander(f"Verified Sources ({len(sources)})"):
+            with st.expander(f"Verified Sources ({len(sources)}) • {retrieval_mode}"):
                 for text, meta, rrf_score, cos_score in sources:
-                    badge = " [Table]" if meta.get("chunk_type") == "table" else ""
+                    badge = " [Table]" if meta.get("chunk_type") == "table" else (" [Figure Caption]" if meta.get("chunk_type") == "figure_caption" else "")
                     st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
                     st.caption(text[:300] + ("..." if len(text) > 300 else ""))
                     st.divider()

@@ -59,7 +59,7 @@ The **Academic Document Assistant** uses an advanced multi-stage **Hybrid RAG (R
                             ▼
 ┌───────────────────────────────────────────────────┐
 │ Anti-Hallucination Guardrail                      │
-│ (Similarity Cutoff: cosine >= 0.40)               │
+│ (Similarity Cutoff: cosine >= 0.38)               │
 └─────────────┬─────────────────────────────────────┘
               │
               ├─── [Below Cutoff] ──► "I don't know..." (Zero Hallucination)
@@ -89,13 +89,13 @@ Our design is directly informed by *"Multimodal Hybrid Retrieval-Augmented Gener
 
 | Dimension | Base Research Paper | Academic Document Assistant (This Project) |
 | :--- | :--- | :--- |
-| **Focus** | Local SLM inference & figure visual question answering | Citation auditability, claim-level verification & zero-cost cloud deployment |
-| **Visual Elements** | Multi-modal vision encoder (PaliGemma/LLaVA) | Text & Vector Table Extraction to Markdown (`pdfplumber`) |
-| **Compute Requirements** | Dedicated workstation with 16GB-24GB VRAM GPU | 100% Free Streamlit Community Cloud (runs within 1GB RAM) |
+| **Focus** | Local SLM inference & multimodal document understanding | Citation auditability, claim-level verification, table retrieval & zero-cost cloud deployment |
+| **Visual Elements** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM) | Text & Vector Table Extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) |
+| **Compute Requirements** | NVIDIA RTX 4060 Ti with 8 GB VRAM | 100% Free Streamlit Community Cloud (runs within 1GB RAM) |
 | **Reranking Strategy** | Heavy local transformer cross-encoder | Configurable reranker: `CrossEncoder` with fast in-memory token interaction fallback |
 | **Citation Precision** | Document / passage level | **Exact claim-level formatting:** `[Document: filename, Page: N]` on every factual statement |
-| **Hallucination Control**| Model parameters & temperature | **Dual-layer guardrail:** Threshold cutoff + Post-generation claim filtering |
-| **Cost** | GPU compute hours | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
+| **Hallucination Control**| Model parameters & temperature | **Dual-layer guardrail:** Threshold cutoff (cosine $< 0.38$) + Post-generation claim filtering |
+| **Cost** | Dedicated GPU workstation | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
 
 ---
 

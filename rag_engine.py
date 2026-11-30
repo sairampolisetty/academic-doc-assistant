@@ -342,6 +342,11 @@ def recursive_split_text(
     return final_chunks
 
 
+FIGURE_CAPTION_PATTERN = re.compile(
+    r"(?m)^\s*(?:Figure|Fig\.?)\s+\d+[:.\-—\s].*$", re.IGNORECASE
+)
+
+
 def chunk_academic_pages(
     doc_name: str,
     pages: List[Tuple[int, str]],
@@ -352,22 +357,49 @@ def chunk_academic_pages(
     """
     Chunks all pages of a document and attaches page, document, and chunk_type metadata.
     Seamlessly integrates table chunks with chunk_type='table' and table_idx.
+    Identifies figure caption paragraphs as chunk_type='figure_caption'.
     """
     all_chunks: List[str] = []
     all_metas: List[Dict[str, Any]] = []
 
-    # 1. Text chunks
+    # 1. Text chunks & figure captions
     for page_num, page_text in pages:
-        chunks = recursive_split_text(page_text, max_chunk_size=chunk_size, overlap=overlap)
-        for idx, chunk in enumerate(chunks):
-            all_chunks.append(chunk)
+        # Extract dedicated figure captions from page text
+        found_figs = FIGURE_CAPTION_PATTERN.findall(page_text)
+        for fig_text in found_figs:
+            clean_fig = fig_text.strip()
+            if not clean_fig:
+                continue
+            fig_match = re.search(r"(?:Figure|Fig\.?)\s+(\d+)", clean_fig, re.IGNORECASE)
+            f_idx = int(fig_match.group(1)) if fig_match else 1
+            caption_chunk = f"[{clean_fig}] (From {doc_name}, Page {page_num})"
+            all_chunks.append(caption_chunk)
             all_metas.append({
                 "doc": doc_name,
                 "page": page_num,
-                "chunk_id": f"{doc_name}_p{page_num}_c{idx+1}",
-                "chunk_type": "text",
-                "char_count": len(chunk),
+                "chunk_id": f"{doc_name}_p{page_num}_fig{f_idx}",
+                "chunk_type": "figure_caption",
+                "figure_idx": f_idx,
+                "char_count": len(caption_chunk),
             })
+
+        chunks = recursive_split_text(page_text, max_chunk_size=chunk_size, overlap=overlap)
+        for idx, chunk in enumerate(chunks):
+            is_fig = bool(re.match(r"^\s*(?:Figure|Fig\.?)\s+\d+[:.\-—\s]", chunk, re.IGNORECASE))
+            chunk_type = "figure_caption" if is_fig else "text"
+            all_chunks.append(chunk)
+            meta: Dict[str, Any] = {
+                "doc": doc_name,
+                "page": page_num,
+                "chunk_id": f"{doc_name}_p{page_num}_c{idx+1}",
+                "chunk_type": chunk_type,
+                "char_count": len(chunk),
+            }
+            if is_fig:
+                fig_match = re.search(r"(?:Figure|Fig\.?)\s+(\d+)", chunk, re.IGNORECASE)
+                if fig_match:
+                    meta["figure_idx"] = int(fig_match.group(1))
+            all_metas.append(meta)
 
     # 2. Table chunks
     if tables:
@@ -646,8 +678,7 @@ def rerank_candidates(
             scored.sort(key=lambda x: x[1], reverse=True)
             return scored[:top_k], f"Dense + BM25 (RRF) + Cross-Encoder ({model_name})"
         except Exception as e:
-            print(f"Warning: Cross-encoder execution failed: {e}. Falling back to RRF.")
-            return candidates[:top_k], "Dense + BM25 (RRF) [Reranker fallback]"
+            print(f"Warning: Cross-encoder execution failed: {e}. Falling back to lightweight reranker.")
 
     # Fallback: lightweight cross-attention scoring combining cross-interaction with RRF
     scored = []
@@ -656,7 +687,7 @@ def rerank_candidates(
         combined = 0.6 * cross_score + 0.4 * rrf_score
         scored.append((idx, float(combined), cos_score, bm25_score))
     scored.sort(key=lambda x: x[1], reverse=True)
-    return scored[:top_k], "Dense + BM25 (RRF) + Cross-Encoder Reranker"
+    return scored[:top_k], "Dense + BM25 (RRF) + Lightweight Reranker Fallback"
 
 
 # ---------------------------------------------------------------------------

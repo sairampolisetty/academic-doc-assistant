@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+6 0 obj << /Length 2330 >> stream
+BT /F1 15 Tf 50 740 Td (Denoising Diffusion Probabilistic Models for High-Fidelity Synthesis) Tj ET
+BT /F1 10 Tf 50 718 Td (Jonathan Ho - Generative AI Institute) Tj ET
+BT /F1 10 Tf 50 690 Td (Abstract: We present high-quality image synthesis results using diffusion probabilistic models.) Tj ET
+BT /F1 10 Tf 50 674 Td (Our best models obtain an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.) Tj ET
+BT /F1 10 Tf 50 658 Td (We establish an equivalence between denoising diffusion models and score matching with Langevin dynamics.) Tj ET
+BT /F1 10 Tf 50 642 Td (Section 1: Forward Diffusion and Reverse Denoising Markov Chains) Tj ET
+BT /F1 10 Tf 50 626 Td (The forward process q(x_t | x_{t-1}) adds Gaussian noise according to a predefined variance schedule beta_1 to beta_T.) Tj ET
+BT /F1 10 Tf 50 610 Td (The reverse process p_theta(x_{t-1} | x_t) is learned by a neural network parameterized as a U-Net with self-attention.) Tj ET
+BT /F1 10 Tf 50 594 Td (Diffusion models provide continuous log-likelihood bounds and stable generative training without adversarial collapse.) Tj ET
+BT /F1 11 Tf 50 568 Td (Table 1: Benchmark and Empirical Comparison) Tj ET
+0.5 w
+50 433 500 110 re S
+50 543 500 0 re S
+50 521 500 0 re S
+50 499 500 0 re S
+50 477 500 0 re S
+50 455 500 0 re S
+180 433 0 110 re S
+280 433 0 110 re S
+390 433 0 110 re S
+BT /F1 9 Tf 55 528 Td (Model Architecture) Tj ET
+BT /F1 9 Tf 185 528 Td (FID Score) Tj ET
+BT /F1 9 Tf 285 528 Td (Inception Score) Tj ET
+BT /F1 9 Tf 395 528 Td (Sampling Steps) Tj ET
+BT /F1 9 Tf 55 506 Td (Progressive GAN) Tj ET
+BT /F1 9 Tf 185 506 Td (8.80) Tj ET
+BT /F1 9 Tf 285 506 Td (8.56) Tj ET
+BT /F1 9 Tf 395 506 Td (1 Step) Tj ET
+BT /F1 9 Tf 55 484 Td (StyleGAN2-ADA) Tj ET
+BT /F1 9 Tf 185 484 Td (2.92) Tj ET
+BT /F1 9 Tf 285 484 Td (9.83) Tj ET
+BT /F1 9 Tf 395 484 Td (1 Step) Tj ET
+BT /F1 9 Tf 55 462 Td (DDPM Baseline) Tj ET
+BT /F1 9 Tf 185 462 Td (3.17) Tj ET
+BT /F1 9 Tf 285 462 Td (9.46) Tj ET
+BT /F1 9 Tf 395 462 Td (1000 Steps) Tj ET
+BT /F1 9 Tf 55 440 Td (DDIM Fast Sampler) Tj ET
+BT /F1 9 Tf 185 440 Td (4.67) Tj ET
+BT /F1 9 Tf 285 440 Td (9.12) Tj ET
+BT /F1 9 Tf 395 440 Td (50 Steps) Tj ET
+BT /F1 10 Tf 50 405 Td (Figure 1: Directed graphical model depicting the forward noising process and reverse denoising trajectory across T timesteps.) Tj ET
+endstream
+endobj
+7 0 obj << /Length 1217 >> stream
+BT /F1 10 Tf 50 740 Td (Section 2: Training Objectives and Simplified Loss Formulation) Tj ET
+BT /F1 10 Tf 50 722 Td (Training optimizes the variational bound simplified loss: L_simple(theta) = E[ ||epsilon - epsilon_theta(x_t, t)||^2 ].) Tj ET
+BT /F1 10 Tf 50 704 Td (Models are trained on 8 NVIDIA A100 GPUs using Adam with learning rate 2e-4 and EMA decay rate 0.9999.) Tj ET
+BT /F1 10 Tf 50 686 Td (Data augmentation includes random horizontal flips and cosine learning rate decay schedules.) Tj ET
+BT /F1 10 Tf 50 668 Td (Section 3: High Latency and Sequential Sampling Bottlenecks) Tj ET
+BT /F1 10 Tf 50 650 Td (1. Standard reverse sampling requires T = 1000 sequential forward evaluations per single generated image.) Tj ET
+BT /F1 10 Tf 50 632 Td (2. Evaluation latency remains high (approx. 20 seconds per sample) without non-Markovian sampling like DDIM.) Tj ET
+BT /F1 10 Tf 50 614 Td (3. Sensitive to variance schedule parameters beta_1 = 1e-4 through beta_T = 0.02.) Tj ET
+BT /F1 10 Tf 50 596 Td (References) Tj ET
+BT /F1 10 Tf 50 578 Td (Ho et al., 2020. Denoising Diffusion Probabilistic Models. NeurIPS.) Tj ET
+BT /F1 10 Tf 50 560 Td (Song et al., 2020. Denoising Diffusion Implicit Models. ICLR.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+trailer << /Size 8 /Root 1 0 R >>
+startxref
+50
+%%EOF

@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+6 0 obj << /Length 2307 >> stream
+BT /F1 15 Tf 50 740 Td (BERT: Pre-training of Deep Bidirectional Transformers) Tj ET
+BT /F1 10 Tf 50 718 Td (Jacob Devlin - Google AI Language) Tj ET
+BT /F1 10 Tf 50 690 Td (Abstract: BERT introduces deep bidirectional language representations by conditioning on both left and right context.) Tj ET
+BT /F1 10 Tf 50 674 Td (Pre-trained representations can be fine-tuned with just one additional output layer for diverse tasks.) Tj ET
+BT /F1 10 Tf 50 658 Td (BERT obtains state-of-the-art results on 11 natural language processing benchmarks, including GLUE score of 80.5%.) Tj ET
+BT /F1 10 Tf 50 642 Td (Section 1: Pre-training Objectives: Masked LM and Next Sentence Prediction) Tj ET
+BT /F1 10 Tf 50 626 Td (The Masked Language Model (MLM) masks 15% of all WordPiece tokens at random in each input sequence.) Tj ET
+BT /F1 10 Tf 50 610 Td (Among masked tokens: 80% are replaced with [MASK], 10% with a random token, and 10% kept unchanged.) Tj ET
+BT /F1 10 Tf 50 594 Td (Next Sentence Prediction (NSP) trains the model to binarize whether sentence B logically follows sentence A.) Tj ET
+BT /F1 11 Tf 50 568 Td (Table 1: Benchmark and Empirical Comparison) Tj ET
+0.5 w
+50 433 500 110 re S
+50 543 500 0 re S
+50 521 500 0 re S
+50 499 500 0 re S
+50 477 500 0 re S
+50 455 500 0 re S
+180 433 0 110 re S
+280 433 0 110 re S
+390 433 0 110 re S
+BT /F1 9 Tf 55 528 Td (Model Architecture) Tj ET
+BT /F1 9 Tf 185 528 Td (GLUE Score) Tj ET
+BT /F1 9 Tf 285 528 Td (Parameters (M)) Tj ET
+BT /F1 9 Tf 395 528 Td (Training Tokens) Tj ET
+BT /F1 9 Tf 55 506 Td (OpenAI GPT) Tj ET
+BT /F1 9 Tf 185 506 Td (72.8) Tj ET
+BT /F1 9 Tf 285 506 Td (117) Tj ET
+BT /F1 9 Tf 395 506 Td (800M Tokens) Tj ET
+BT /F1 9 Tf 55 484 Td (BERT-Base (L=12)) Tj ET
+BT /F1 9 Tf 185 484 Td (79.6) Tj ET
+BT /F1 9 Tf 285 484 Td (110) Tj ET
+BT /F1 9 Tf 395 484 Td (3.3B Tokens) Tj ET
+BT /F1 9 Tf 55 462 Td (BERT-Large (L=24)) Tj ET
+BT /F1 9 Tf 185 462 Td (82.1) Tj ET
+BT /F1 9 Tf 285 462 Td (340) Tj ET
+BT /F1 9 Tf 395 462 Td (3.3B Tokens) Tj ET
+BT /F1 9 Tf 55 440 Td (RoBERTa-Large) Tj ET
+BT /F1 9 Tf 185 440 Td (88.5) Tj ET
+BT /F1 9 Tf 285 440 Td (355) Tj ET
+BT /F1 9 Tf 395 440 Td (33.0B Tokens) Tj ET
+BT /F1 10 Tf 50 405 Td (Figure 1: Architectural differences comparing BERT bidirectional transformer with OpenAI GPT unidirectional transformer.) Tj ET
+endstream
+endobj
+7 0 obj << /Length 1274 >> stream
+BT /F1 10 Tf 50 740 Td (Section 2: Fine-Tuning Setup and Hyperparameter Selection) Tj ET
+BT /F1 10 Tf 50 722 Td (Fine-tuning hyperparameters: batch size 32, learning rate 2e-5 with Adam optimizer (beta_1 = 0.9, beta_2 = 0.999).) Tj ET
+BT /F1 10 Tf 50 704 Td (Pre-training was conducted on 64 Cloud TPU chips over 4 days with sequence length up to 512 tokens.) Tj ET
+BT /F1 10 Tf 50 686 Td (Dropout with probability 0.1 is applied to all layers to regularize representations.) Tj ET
+BT /F1 10 Tf 50 668 Td (Section 3: Computational Constraints and Token Limits) Tj ET
+BT /F1 10 Tf 50 650 Td (1. Fixed sequence length of 512 tokens requires truncation or sliding-window heuristics for long documents.) Tj ET
+BT /F1 10 Tf 50 632 Td (2. High pre-training computation cost restricts rapid retraining without distributed accelerator clusters.) Tj ET
+BT /F1 10 Tf 50 614 Td (3. Masked tokens create a slight pre-train versus fine-tune discrepancy because [MASK] never appears during downstream testing.) Tj ET
+BT /F1 10 Tf 50 596 Td (References) Tj ET
+BT /F1 10 Tf 50 578 Td (Devlin et al., 2019. BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. NAACL.) Tj ET
+BT /F1 10 Tf 50 560 Td (Vaswani et al., 2017. Attention Is All You Need. NeurIPS.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+trailer << /Size 8 /Root 1 0 R >>
+startxref
+50
+%%EOF

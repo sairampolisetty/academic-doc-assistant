@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+6 0 obj << /Length 2333 >> stream
+BT /F1 15 Tf 50 740 Td (Adam: A Method for Stochastic Optimization in Deep Networks) Tj ET
+BT /F1 10 Tf 50 718 Td (Diederik P. Kingma - Machine Learning Institute) Tj ET
+BT /F1 10 Tf 50 690 Td (Abstract: Adam is an algorithm for first-order gradient-based optimization of stochastic objective functions.) Tj ET
+BT /F1 10 Tf 50 674 Td (The method computes individual adaptive learning rates for different parameters from estimates of first and second moments.) Tj ET
+BT /F1 10 Tf 50 658 Td (Adam combines the advantages of AdaGrad for sparse gradients and RMSProp for non-stationary objectives.) Tj ET
+BT /F1 10 Tf 50 642 Td (Section 1: Algorithm Formulation and Bias-Corrected Moment Updates) Tj ET
+BT /F1 10 Tf 50 626 Td (First moment: m_t = beta_1 * m_{t-1} + (1 - beta_1) * g_t, representing exponential moving average of gradients.) Tj ET
+BT /F1 10 Tf 50 610 Td (Second moment: v_t = beta_2 * v_{t-1} + (1 - beta_2) * g_t^2, estimating uncentered gradient variance.) Tj ET
+BT /F1 10 Tf 50 594 Td (Bias corrections m_hat_t = m_t / (1 - beta_1^t) and v_hat_t = v_t / (1 - beta_2^t) counteract initialization bias.) Tj ET
+BT /F1 11 Tf 50 568 Td (Table 1: Benchmark and Empirical Comparison) Tj ET
+0.5 w
+50 433 500 110 re S
+50 543 500 0 re S
+50 521 500 0 re S
+50 499 500 0 re S
+50 477 500 0 re S
+50 455 500 0 re S
+180 433 0 110 re S
+280 433 0 110 re S
+390 433 0 110 re S
+BT /F1 9 Tf 55 528 Td (Optimizer Method) Tj ET
+BT /F1 9 Tf 185 528 Td (Test Error (%)) Tj ET
+BT /F1 9 Tf 285 528 Td (Epochs to 1% Error) Tj ET
+BT /F1 9 Tf 395 528 Td (Memory Overhead) Tj ET
+BT /F1 9 Tf 55 506 Td (Standard SGD) Tj ET
+BT /F1 9 Tf 185 506 Td (1.85) Tj ET
+BT /F1 9 Tf 285 506 Td (35 Epochs) Tj ET
+BT /F1 9 Tf 395 506 Td (O(1)) Tj ET
+BT /F1 9 Tf 55 484 Td (AdaGrad Baseline) Tj ET
+BT /F1 9 Tf 185 484 Td (1.52) Tj ET
+BT /F1 9 Tf 285 484 Td (18 Epochs) Tj ET
+BT /F1 9 Tf 395 484 Td (O(d)) Tj ET
+BT /F1 9 Tf 55 462 Td (RMSProp) Tj ET
+BT /F1 9 Tf 185 462 Td (1.34) Tj ET
+BT /F1 9 Tf 285 462 Td (12 Epochs) Tj ET
+BT /F1 9 Tf 395 462 Td (O(d)) Tj ET
+BT /F1 9 Tf 55 440 Td (Adam Optimizer) Tj ET
+BT /F1 9 Tf 185 440 Td (1.18) Tj ET
+BT /F1 9 Tf 285 440 Td (8 Epochs) Tj ET
+BT /F1 9 Tf 395 440 Td (2 * O(d)) Tj ET
+BT /F1 10 Tf 50 405 Td (Figure 1: Optimization convergence paths showing Adam navigating saddle points faster than standard momentum SGD.) Tj ET
+endstream
+endobj
+7 0 obj << /Length 1255 >> stream
+BT /F1 10 Tf 50 740 Td (Section 2: Hyperparameter Robustness and Theoretical Guarantees) Tj ET
+BT /F1 10 Tf 50 722 Td (Default recommended settings: alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.) Tj ET
+BT /F1 10 Tf 50 704 Td (In online convex optimization settings, Adam achieves a theoretical regret bound of O(sqrt(T)).) Tj ET
+BT /F1 10 Tf 50 686 Td (Step size is invariant to gradient rescaling, stabilizing optimization in deep and sparse networks.) Tj ET
+BT /F1 10 Tf 50 668 Td (Section 3: Generalization Discrepancies and Convergence Edge Cases) Tj ET
+BT /F1 10 Tf 50 650 Td (1. On some computer vision tasks, SGD with momentum achieves slightly superior test generalization compared to Adam.) Tj ET
+BT /F1 10 Tf 50 632 Td (2. Counterexamples by Reddi et al. show that non-monotone effective learning rates can prevent convergence in 1D convex settings.) Tj ET
+BT /F1 10 Tf 50 614 Td (3. Memory overhead requires storing two additional vectors of dimension d for moments m_t and v_t.) Tj ET
+BT /F1 10 Tf 50 596 Td (References) Tj ET
+BT /F1 10 Tf 50 578 Td (Kingma and Ba, 2015. Adam: A Method for Stochastic Optimization. ICLR.) Tj ET
+BT /F1 10 Tf 50 560 Td (Reddi et al., 2018. On the Convergence of Adam and Beyond. ICLR.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+trailer << /Size 8 /Root 1 0 R >>
+startxref
+50
+%%EOF

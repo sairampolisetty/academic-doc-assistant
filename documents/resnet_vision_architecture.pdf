@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+6 0 obj << /Length 2242 >> stream
+BT /F1 15 Tf 50 740 Td (Deep Residual Learning for Image Recognition) Tj ET
+BT /F1 10 Tf 50 718 Td (Dr. Kaiming He - Computer Vision Research Lab) Tj ET
+BT /F1 10 Tf 50 690 Td (Abstract: Deeper neural networks are more difficult to train. We introduce a residual learning framework.) Tj ET
+BT /F1 10 Tf 50 674 Td (The residual mapping is explicitly formulated as F(x) := H(x) - x, easing optimization of deep networks.) Tj ET
+BT /F1 10 Tf 50 658 Td (On ImageNet-1K, our 152-layer ResNet achieves a 3.57% top-5 error rate, winning 1st place in ILSVRC 2015.) Tj ET
+BT /F1 10 Tf 50 642 Td (Section 1: Residual Formulations and Identity Mapping Shortcuts) Tj ET
+BT /F1 10 Tf 50 626 Td (We adopt building blocks formulated as: y = F(x, {W_i}) + x, where x and y are input and output vectors.) Tj ET
+BT /F1 10 Tf 50 610 Td (Shortcut connections perform identity mapping without introducing extra parameters or computation.) Tj ET
+BT /F1 10 Tf 50 594 Td (The identity shortcuts ensure that gradient signals propagate smoothly through hundreds of layers.) Tj ET
+BT /F1 11 Tf 50 568 Td (Table 1: Benchmark and Empirical Comparison) Tj ET
+0.5 w
+50 433 500 110 re S
+50 543 500 0 re S
+50 521 500 0 re S
+50 499 500 0 re S
+50 477 500 0 re S
+50 455 500 0 re S
+180 433 0 110 re S
+280 433 0 110 re S
+390 433 0 110 re S
+BT /F1 9 Tf 55 528 Td (Model Architecture) Tj ET
+BT /F1 9 Tf 185 528 Td (Top-1 Error (%)) Tj ET
+BT /F1 9 Tf 285 528 Td (Top-5 Error (%)) Tj ET
+BT /F1 9 Tf 395 528 Td (FLOPs (10^9)) Tj ET
+BT /F1 9 Tf 55 506 Td (VGG-19 Baseline) Tj ET
+BT /F1 9 Tf 185 506 Td (27.3) Tj ET
+BT /F1 9 Tf 285 506 Td (9.0) Tj ET
+BT /F1 9 Tf 395 506 Td (19.6) Tj ET
+BT /F1 9 Tf 55 484 Td (ResNet-34 Plain) Tj ET
+BT /F1 9 Tf 185 484 Td (24.2) Tj ET
+BT /F1 9 Tf 285 484 Td (7.3) Tj ET
+BT /F1 9 Tf 395 484 Td (3.6) Tj ET
+BT /F1 9 Tf 55 462 Td (ResNet-50 Bottleneck) Tj ET
+BT /F1 9 Tf 185 462 Td (22.8) Tj ET
+BT /F1 9 Tf 285 462 Td (6.7) Tj ET
+BT /F1 9 Tf 395 462 Td (4.1) Tj ET
+BT /F1 9 Tf 55 440 Td (ResNet-152 Deep) Tj ET
+BT /F1 9 Tf 185 440 Td (21.4) Tj ET
+BT /F1 9 Tf 285 440 Td (5.7) Tj ET
+BT /F1 9 Tf 395 440 Td (11.3) Tj ET
+BT /F1 10 Tf 50 405 Td (Figure 1: Residual block architecture showing identity shortcut connection skipping two convolution layers.) Tj ET
+endstream
+endobj
+7 0 obj << /Length 1266 >> stream
+BT /F1 10 Tf 50 740 Td (Section 2: Implementation Details and Optimization Protocol) Tj ET
+BT /F1 10 Tf 50 722 Td (Networks are trained using stochastic gradient descent (SGD) with momentum 0.9 and weight decay 0.0001.) Tj ET
+BT /F1 10 Tf 50 704 Td (Mini-batch size is set to 256 images across 8 GPUs. Learning rate begins at 0.1 and drops by 10x every 30 epochs.) Tj ET
+BT /F1 10 Tf 50 686 Td (Batch normalization (BN) is inserted right after each convolution and before activation functions.) Tj ET
+BT /F1 10 Tf 50 668 Td (Section 3: Limitations and Degradation Phenomenon) Tj ET
+BT /F1 10 Tf 50 650 Td (1. Degradation is not caused by vanishing gradients, as batch normalization ensures nonzero variance.) Tj ET
+BT /F1 10 Tf 50 632 Td (2. Extremely deep networks (e.g. 1000 layers) exhibit slight overfitting on CIFAR-10 without strong regularization.) Tj ET
+BT /F1 10 Tf 50 614 Td (3. Residual learning does not automatically resolve spatial resolution trade-offs in downstream detection tasks.) Tj ET
+BT /F1 10 Tf 50 596 Td (References) Tj ET
+BT /F1 10 Tf 50 578 Td (He et al., 2016. Deep Residual Learning for Image Recognition. CVPR.) Tj ET
+BT /F1 10 Tf 50 560 Td (Ioffe and Szegedy, 2015. Batch Normalization: Accelerating Deep Network Training. ICML.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+trailer << /Size 8 /Root 1 0 R >>
+startxref
+50
+%%EOF

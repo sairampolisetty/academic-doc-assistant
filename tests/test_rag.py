@@ -1,11 +1,13 @@
 """
 Unit tests for Academic Document Assistant RAG engine, table extraction,
-citation verification, abstention guardrails, and evaluation metrics.
+figure caption parsing, citation verification, abstention guardrails, and evaluation metrics.
 """
 
 import os
+import re
 import sys
 import unittest
+from unittest.mock import patch
 import numpy as np
 
 # Ensure root directory is on PYTHONPATH
@@ -18,6 +20,7 @@ from rag_engine import (
     chunk_academic_pages,
     compute_cosine_similarity,
     recursive_split_text,
+    rerank_candidates,
     table_to_markdown,
     verify_and_filter_citations,
 )
@@ -62,6 +65,54 @@ class TestRAGEngine(unittest.TestCase):
         self.assertEqual(table_metas[0]["table_idx"], 1)
         self.assertEqual(table_metas[0]["doc"], "paper.pdf")
 
+    def test_figure_caption_chunk_type(self):
+        pages = [
+            (
+                1,
+                "Introductory paragraph on model architecture.\n\n"
+                "Figure 1: Training convergence loss curves comparing Scaled Cosine vs Dot-Product.\n\n"
+                "Subsequent paragraph analyzing results.",
+            )
+        ]
+        chunks, metas = chunk_academic_pages("study.pdf", pages, tables=[])
+        fig_metas = [m for m in metas if m["chunk_type"] == "figure_caption"]
+        self.assertGreaterEqual(len(fig_metas), 1)
+        self.assertEqual(fig_metas[0]["figure_idx"], 1)
+        self.assertEqual(fig_metas[0]["doc"], "study.pdf")
+        self.assertEqual(fig_metas[0]["page"], 1)
+
+    def test_reranker_fallback_label(self):
+        candidates = [(0, 0.015, 0.8, 12.0), (1, 0.012, 0.7, 9.0)]
+        chunks = ["Passage about scaled dot-product attention.", "Passage about Adam optimizer."]
+        
+        # When get_cross_encoder returns None, mode must report Lightweight Reranker Fallback
+        with patch("rag_engine.get_cross_encoder", return_value=None):
+            reranked, mode_str = rerank_candidates(
+                query="What is scaled dot product?",
+                candidates=candidates,
+                chunks=chunks,
+                top_k=2,
+                use_reranker=True,
+            )
+            self.assertEqual(mode_str, "Dense + BM25 (RRF) + Lightweight Reranker Fallback")
+            self.assertEqual(len(reranked), 2)
+
+    def test_similarity_cutoff_consistency(self):
+        # 1. Code constant source of truth
+        self.assertEqual(SIMILARITY_CUTOFF, 0.38)
+
+        # 2. Verify documentation and evaluate script reference 0.38 and do not conflict
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for fname in ["README.md", "HOW_IT_WORKS.md", "evaluate.py", "app.py"]:
+            fpath = os.path.join(root_dir, fname)
+            if os.path.exists(fpath):
+                with open(fpath, "r", encoding="utf-8") as f:
+                    content = f.read()
+                # Check for obsolete 0.40 cutoff claims in text
+                self.assertNotIn("cosine >= 0.40", content, f"{fname} has obsolete cutoff 0.40")
+                self.assertNotIn("cosine < 0.40", content, f"{fname} has obsolete cutoff 0.40")
+                self.assertNotIn("top_cosine < 0.65", content, f"{fname} has obsolete cutoff 0.65")
+
     def test_citation_verification_supported(self):
         retrieved = [
             (
@@ -89,10 +140,26 @@ class TestRAGEngine(unittest.TestCase):
         answer = "Brazil won the 1994 FIFA World Cup soccer championship [Document: study.pdf, Page: 1]."
         verified_text, is_valid, metrics = verify_and_filter_citations(answer, retrieved, ["study.pdf"])
 
-        # Should abstain or filter out the completely ungrounded claim
         self.assertTrue(
             verified_text == IDONTKNOW or "not in the uploaded documents" in verified_text
         )
+
+    def test_granular_citation_metrics(self):
+        metas = [{"doc": "paper.pdf", "page": 1}, {"doc": "paper.pdf", "page": 2}]
+        chunks = [
+            "We propose Scaled Cosine Attention with 18.4% faster convergence on ImageNet.",
+            "The model achieved a BLEU score of 28.4 on WMT 2014 translation.",
+        ]
+        answer = "Scaled Cosine Attention improves convergence by 18.4% on ImageNet [Document: paper.pdf, Page: 1]."
+        c_format, c_valid, c_supp = evaluate.evaluate_citation_metrics(answer, metas, chunks)
+        self.assertEqual(c_format, 1.0)
+        self.assertEqual(c_valid, 1.0)
+        self.assertEqual(c_supp, 1.0)
+
+        # Unsupported claim with invented number
+        fake_answer = "The model achieved an accuracy of 99.9% [Document: paper.pdf, Page: 1]."
+        _, _, c_supp_fake = evaluate.evaluate_citation_metrics(fake_answer, metas, chunks)
+        self.assertEqual(c_supp_fake, 0.0)
 
     def test_cosine_similarity_computation(self):
         q = np.array([1.0, 0.0], dtype=np.float32)
@@ -110,13 +177,13 @@ class TestRAGEngine(unittest.TestCase):
             {"page": 3, "doc": "test.pdf"},
         ]
         # Target page 2 is at rank 2
-        metrics = evaluate.compute_retrieval_metrics(hits, metas, ground_truth_page=2, top_k=3)
+        metrics = evaluate.compute_retrieval_metrics(hits, metas, ground_truth_doc="test.pdf", ground_truth_page=2, top_k=3)
         self.assertEqual(metrics["recall_at_k"], 1.0)
         self.assertEqual(metrics["mrr"], 0.5)
         self.assertEqual(metrics["precision_at_1"], 0.0)
 
         # Target page 1 is at rank 1
-        metrics_p1 = evaluate.compute_retrieval_metrics(hits, metas, ground_truth_page=1, top_k=3)
+        metrics_p1 = evaluate.compute_retrieval_metrics(hits, metas, ground_truth_doc="test.pdf", ground_truth_page=1, top_k=3)
         self.assertEqual(metrics_p1["recall_at_k"], 1.0)
         self.assertEqual(metrics_p1["mrr"], 1.0)
         self.assertEqual(metrics_p1["precision_at_1"], 1.0)

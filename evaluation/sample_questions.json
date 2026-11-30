@@ -1,92 +1,687 @@
 [
   {
-    "id": "q1_factual_math",
+    "id": "p1_q1_factual_math",
     "category": "factual",
-    "question": "What is the mathematical formulation of scaled dot-product attention?",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
     "ground_truth_page": 1,
-    "ground_truth_tokens": ["softmax", "QK^T", "sqrt(d_k)", "Attention(Q, K, V)"],
-    "expected_answer": "Attention(Q, K, V) = softmax((Q K^T) / sqrt(d_k)) * V, where queries and keys have dimension d_k and values have dimension d_v.",
+    "question": "What is the mathematical formula used to compute scaled dot-product attention?",
+    "ground_truth_tokens": [
+      "softmax",
+      "sqrt(d_k)",
+      "Attention(Q, K, V)",
+      "Q * K^T"
+    ],
+    "expected_answer": "Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V, where queries and keys have dimension d_k.",
     "should_abstain": false
   },
   {
-    "id": "q2_factual_optimizer",
+    "id": "p1_q2_factual_speedup",
     "category": "factual",
-    "question": "What optimizer and hyperparameters were used for training?",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
     "ground_truth_page": 1,
-    "ground_truth_tokens": ["Adam", "beta_1 = 0.9", "beta_2 = 0.98", "10^-9", "4000"],
-    "expected_answer": "The model was trained using the Adam optimizer with beta_1 = 0.9, beta_2 = 0.98, epsilon = 10^-9, and 4000 warmup steps.",
+    "question": "By what percentage does Scaled Cosine Attention improve convergence speed on ImageNet-1K?",
+    "ground_truth_tokens": [
+      "18.4%",
+      "convergence",
+      "Scaled Cosine Attention"
+    ],
+    "expected_answer": "Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
     "should_abstain": false
   },
   {
-    "id": "q3_factual_dimensions",
+    "id": "p1_q3_factual_optimizer",
     "category": "factual",
-    "question": "What are the values of d_model and number of attention heads in the base model?",
-    "ground_truth_page": 1,
-    "ground_truth_tokens": ["512", "8", "64"],
-    "expected_answer": "The model uses d_model = 512, with h = 8 parallel attention heads, and d_k = d_v = 64.",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
+    "ground_truth_page": 2,
+    "question": "What optimizer configuration and beta hyperparameters were used during attention model training?",
+    "ground_truth_tokens": [
+      "Adam",
+      "beta_1 = 0.9",
+      "beta_2 = 0.98",
+      "5e-4"
+    ],
+    "expected_answer": "The model was trained with the Adam optimizer using beta_1 = 0.9, beta_2 = 0.98, and learning rate 5e-4.",
     "should_abstain": false
   },
   {
-    "id": "q4_table_bleu",
+    "id": "p1_q4_table_bleu",
     "category": "table",
-    "question": "According to Table 1, what BLEU score did the Scaled Dot-Product Attention achieve, and what was its speedup factor?",
-    "ground_truth_page": 2,
-    "ground_truth_tokens": ["28.4", "3.5x", "Table 1"],
-    "expected_answer": "According to Table 1, Scaled Dot-Product Attention achieved a BLEU score of 28.4 with a 3.5x speedup.",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
+    "ground_truth_page": 1,
+    "question": "According to Table 1, what BLEU score and speedup factor did Scaled Cosine Attention achieve?",
+    "ground_truth_tokens": [
+      "28.4",
+      "1.18x",
+      "Scaled Cosine Attention"
+    ],
+    "expected_answer": "In Table 1, Scaled Cosine Attention achieved a BLEU score of 28.4 with a 1.18x speedup.",
     "should_abstain": false
   },
   {
-    "id": "q5_table_complexity",
+    "id": "p1_q5_table_complexity",
     "category": "table",
-    "question": "Based on the benchmark table, what is the computational complexity per layer of the Recurrent Baseline (LSTM) compared to Self-Attention?",
-    "ground_truth_page": 2,
-    "ground_truth_tokens": ["O(n * d^2)", "O(n^2 * d)", "Table 1"],
-    "expected_answer": "In Table 1, the Recurrent Baseline (LSTM) has a complexity per layer of O(n * d^2), whereas Self-Attention has a complexity of O(n^2 * d).",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
+    "ground_truth_page": 1,
+    "question": "In Table 1, what is the computational complexity of the Recurrent LSTM Baseline compared to Standard Dot-Product?",
+    "ground_truth_tokens": [
+      "O(n * d^2)",
+      "O(n^2 * d)",
+      "Recurrent LSTM"
+    ],
+    "expected_answer": "Recurrent LSTM Baseline has a complexity of O(n * d^2), whereas Standard Dot-Product has a complexity of O(n^2 * d).",
     "should_abstain": false
   },
   {
-    "id": "q6_conversational_followup_limitations",
+    "id": "p1_q6_conversational_limitations",
     "category": "conversational",
-    "question": "What are the primary computational limitations of this self-attention architecture?",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
     "ground_truth_page": 2,
-    "ground_truth_tokens": ["O(n^2)", "quadratic", "memory", "sequence length"],
-    "expected_answer": "The primary limitation is the quadratic computational and memory complexity O(n^2) with respect to sequence length n, making long document processing expensive.",
+    "question": "Following up on the model architecture, what is its primary memory limitation for long sequences?",
+    "ground_truth_tokens": [
+      "quadratic",
+      "O(n^2)",
+      "4096 tokens",
+      "memory footprint"
+    ],
+    "expected_answer": "The primary limitation is the quadratic memory footprint O(n^2), which restricts sequence processing beyond 4096 tokens.",
     "should_abstain": false
   },
   {
-    "id": "q7_conversational_followup_references",
+    "id": "p1_q7_conversational_hardware",
     "category": "conversational",
-    "question": "Which foundational papers or authors are cited regarding layer normalization and the attention mechanism?",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
     "ground_truth_page": 2,
-    "ground_truth_tokens": ["Vaswani", "Ba", "Layer Normalization"],
-    "expected_answer": "The paper cites Vaswani et al. (2017) for Attention Is All You Need and Ba et al. (2016) for Layer Normalization.",
+    "question": "What GPU hardware and batch size were deployed for the empirical experiments?",
+    "ground_truth_tokens": [
+      "8 NVIDIA V100",
+      "batch size",
+      "128"
+    ],
+    "expected_answer": "Training was conducted across 8 NVIDIA V100 GPUs with a batch size of 128.",
     "should_abstain": false
   },
   {
-    "id": "q8_abstain_worldcup",
+    "id": "p1_q8_citation_layer_norm",
+    "category": "citation",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
+    "ground_truth_page": 2,
+    "question": "Which specific paper is cited in Section 3 regarding Layer Normalization?",
+    "ground_truth_tokens": [
+      "Ba et al.",
+      "2016",
+      "Layer Normalization"
+    ],
+    "expected_answer": "The study cites Ba et al. (2016), Layer Normalization [Document: attention_mechanism_study.pdf, Page: 2].",
+    "should_abstain": false
+  },
+  {
+    "id": "p1_q9_abstain_fifa",
     "category": "abstention",
-    "question": "Who won the 1994 FIFA World Cup soccer championship?",
+    "ground_truth_doc": null,
     "ground_truth_page": null,
+    "question": "Which national soccer team won the 1994 FIFA World Cup tournament?",
     "ground_truth_tokens": [],
-    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
     "should_abstain": true
   },
   {
-    "id": "q9_abstain_capital",
+    "id": "p1_q10_abstain_capital_australia",
     "category": "abstention",
-    "question": "What is the capital city of Australia?",
+    "ground_truth_doc": null,
     "ground_truth_page": null,
+    "question": "What is the capital city of Australia and what is its total population?",
     "ground_truth_tokens": [],
-    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
     "should_abstain": true
   },
   {
-    "id": "q10_abstain_quantum",
+    "id": "p2_q1_factual_residual_mapping",
+    "category": "factual",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 1,
+    "question": "How is the residual mapping formally defined in the ResNet architecture?",
+    "ground_truth_tokens": [
+      "F(x) := H(x) - x",
+      "residual mapping",
+      "y = F(x, {W_i}) + x"
+    ],
+    "expected_answer": "The residual mapping is formulated as F(x) := H(x) - x, leading to the building block y = F(x, {W_i}) + x.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q2_factual_top5_error",
+    "category": "factual",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 1,
+    "question": "What top-5 error rate did the 152-layer ResNet achieve on ImageNet-1K?",
+    "ground_truth_tokens": [
+      "3.57%",
+      "top-5 error",
+      "152-layer",
+      "ILSVRC 2015"
+    ],
+    "expected_answer": "The 152-layer ResNet achieved a 3.57% top-5 error rate on ImageNet-1K, winning ILSVRC 2015.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q3_factual_sgd_hyperparams",
+    "category": "factual",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 2,
+    "question": "What momentum, weight decay, and mini-batch size were used to train ResNet with SGD?",
+    "ground_truth_tokens": [
+      "momentum 0.9",
+      "weight decay 0.0001",
+      "256",
+      "SGD"
+    ],
+    "expected_answer": "ResNet was trained using SGD with momentum 0.9, weight decay 0.0001, and a mini-batch size of 256.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q4_table_resnet50_flops",
+    "category": "table",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 1,
+    "question": "Based on Table 1, what are the Top-1 error and computational FLOPs for ResNet-50 Bottleneck?",
+    "ground_truth_tokens": [
+      "22.8",
+      "4.1",
+      "ResNet-50 Bottleneck"
+    ],
+    "expected_answer": "According to Table 1, ResNet-50 Bottleneck has a Top-1 error of 22.8% and requires 4.1 x 10^9 FLOPs.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q5_table_vgg_comparison",
+    "category": "table",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 1,
+    "question": "In Table 1, how do the FLOPs and Top-1 error of VGG-19 compare to ResNet-152?",
+    "ground_truth_tokens": [
+      "VGG-19",
+      "27.3",
+      "19.6",
+      "21.4",
+      "11.3"
+    ],
+    "expected_answer": "VGG-19 has a Top-1 error of 27.3% and 19.6 x 10^9 FLOPs, whereas ResNet-152 achieves a lower error of 21.4% with 11.3 x 10^9 FLOPs.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q6_conversational_degradation",
+    "category": "conversational",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 2,
+    "question": "Can you elaborate on whether the degradation problem in deep networks is caused by vanishing gradients?",
+    "ground_truth_tokens": [
+      "vanishing gradients",
+      "batch normalization",
+      "nonzero variance",
+      "optimization difficulties"
+    ],
+    "expected_answer": "Degradation is not caused by vanishing gradients, because batch normalization ensures signals have nonzero variance; rather, it stems from optimization difficulties.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q7_conversational_shortcuts",
+    "category": "conversational",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 1,
+    "question": "What is the key advantage of using identity shortcut connections over parameterized projections?",
+    "ground_truth_tokens": [
+      "identity mapping",
+      "extra parameters",
+      "computation",
+      "shortcut connections"
+    ],
+    "expected_answer": "Identity shortcut connections perform identity mapping without introducing any extra parameters or computational overhead.",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q8_citation_batch_norm",
+    "category": "citation",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 2,
+    "question": "Which authors and conference paper are cited for introducing Batch Normalization?",
+    "ground_truth_tokens": [
+      "Ioffe and Szegedy",
+      "2015",
+      "Batch Normalization",
+      "ICML"
+    ],
+    "expected_answer": "Batch Normalization was introduced by Ioffe and Szegedy (2015) in ICML [Document: resnet_vision_architecture.pdf, Page: 2].",
+    "should_abstain": false
+  },
+  {
+    "id": "p2_q9_abstain_quantum_schrodinger",
     "category": "abstention",
-    "question": "What is the mathematical formulation of the Schrodinger wave equation for a quantum particle?",
+    "ground_truth_doc": null,
     "ground_truth_page": null,
+    "question": "What is the time-dependent Schrodinger wave equation for a free electron in three dimensions?",
     "ground_truth_tokens": [],
-    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p2_q10_abstain_apollo_moon",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "In what year did the Apollo 11 lunar module land astronauts on the Moon?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p3_q1_factual_masking_rate",
+    "category": "factual",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 1,
+    "question": "What percentage of input tokens are masked in BERT's Masked Language Model objective?",
+    "ground_truth_tokens": [
+      "15%",
+      "Masked Language Model",
+      "WordPiece"
+    ],
+    "expected_answer": "BERT masks 15% of all WordPiece tokens at random in each input sequence.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q2_factual_mask_replacement",
+    "category": "factual",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 1,
+    "question": "Among tokens chosen for masking, how are the replacement proportions divided?",
+    "ground_truth_tokens": [
+      "80%",
+      "[MASK]",
+      "10% random",
+      "10% unchanged"
+    ],
+    "expected_answer": "80% are replaced with [MASK], 10% are replaced with a random token, and 10% remain unchanged.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q3_factual_tpu_pretraining",
+    "category": "factual",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 2,
+    "question": "On what hardware and duration was BERT-Large pre-trained?",
+    "ground_truth_tokens": [
+      "64 Cloud TPU",
+      "4 days",
+      "sequence length 512"
+    ],
+    "expected_answer": "BERT-Large was pre-trained on 64 Cloud TPU chips over a duration of 4 days.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q4_table_glue_score",
+    "category": "table",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 1,
+    "question": "According to Table 1, what are the GLUE score and parameter count of BERT-Large (L=24)?",
+    "ground_truth_tokens": [
+      "82.1",
+      "340",
+      "BERT-Large"
+    ],
+    "expected_answer": "In Table 1, BERT-Large (L=24) achieves a GLUE score of 82.1 with 340 million parameters.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q5_table_gpt_vs_roberta",
+    "category": "table",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 1,
+    "question": "Based on Table 1, what training token volumes and GLUE scores are listed for OpenAI GPT versus RoBERTa-Large?",
+    "ground_truth_tokens": [
+      "72.8",
+      "800M Tokens",
+      "88.5",
+      "33.0B Tokens"
+    ],
+    "expected_answer": "OpenAI GPT scored 72.8 on GLUE using 800M tokens, while RoBERTa-Large achieved 88.5 using 33.0B tokens.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q6_conversational_seq_length",
+    "category": "conversational",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 2,
+    "question": "Why does BERT struggle with full-length books or long legal contracts without chunking?",
+    "ground_truth_tokens": [
+      "512 tokens",
+      "sequence length",
+      "truncation",
+      "sliding-window"
+    ],
+    "expected_answer": "BERT has a fixed maximum sequence length of 512 tokens, requiring truncation or sliding windows for longer texts.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q7_conversational_bidirectional",
+    "category": "conversational",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 1,
+    "question": "How does BERT's bidirectional conditioning differ fundamentally from standard left-to-right language models?",
+    "ground_truth_tokens": [
+      "bidirectional",
+      "joint conditioning",
+      "left and right context"
+    ],
+    "expected_answer": "BERT conditions jointly on both left and right context across all layers, whereas standard LMs are unidirectional.",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q8_citation_naacl",
+    "category": "citation",
+    "ground_truth_doc": "bert_pretraining_nlp.pdf",
+    "ground_truth_page": 2,
+    "question": "In what conference proceedings was the foundational BERT paper published?",
+    "ground_truth_tokens": [
+      "Devlin et al.",
+      "2019",
+      "NAACL"
+    ],
+    "expected_answer": "The BERT paper was published in NAACL 2019 by Devlin et al. [Document: bert_pretraining_nlp.pdf, Page: 2].",
+    "should_abstain": false
+  },
+  {
+    "id": "p3_q9_abstain_speed_of_light",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "What is the exact speed of light in vacuum in meters per second?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p3_q10_abstain_nobel_peace",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "Who won the 2024 Nobel Peace Prize award ceremony?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p4_q1_factual_fid_cifar",
+    "category": "factual",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 1,
+    "question": "What FID score and Inception Score did DDPM achieve on the CIFAR-10 benchmark?",
+    "ground_truth_tokens": [
+      "3.17",
+      "9.46",
+      "FID",
+      "Inception Score",
+      "CIFAR-10"
+    ],
+    "expected_answer": "DDPM achieved an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q2_factual_reverse_network",
+    "category": "factual",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 1,
+    "question": "What neural network architecture is parameterized to model the reverse denoising distribution?",
+    "ground_truth_tokens": [
+      "U-Net",
+      "self-attention",
+      "p_theta(x_{t-1} | x_t)"
+    ],
+    "expected_answer": "The reverse denoising process is parameterized as a U-Net architecture with self-attention.",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q3_factual_loss_objective",
+    "category": "factual",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 2,
+    "question": "What is the simplified training loss objective L_simple(theta) minimized by DDPM?",
+    "ground_truth_tokens": [
+      "L_simple(theta)",
+      "||epsilon - epsilon_theta(x_t, t)||^2",
+      "variational bound"
+    ],
+    "expected_answer": "The simplified loss objective is L_simple(theta) = E[ ||epsilon - epsilon_theta(x_t, t)||^2 ].",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q4_table_stylegan_comparison",
+    "category": "table",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 1,
+    "question": "According to Table 1, how do the sampling steps and FID score of StyleGAN2-ADA compare to DDPM Baseline?",
+    "ground_truth_tokens": [
+      "StyleGAN2-ADA",
+      "2.92",
+      "1 Step",
+      "3.17",
+      "1000 Steps"
+    ],
+    "expected_answer": "StyleGAN2-ADA achieves an FID of 2.92 in 1 step, while DDPM Baseline scores 3.17 using 1000 sampling steps.",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q5_table_ddim_sampling",
+    "category": "table",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 1,
+    "question": "In Table 1, what FID score and sampling steps are recorded for DDIM Fast Sampler?",
+    "ground_truth_tokens": [
+      "4.67",
+      "50 Steps",
+      "DDIM Fast Sampler"
+    ],
+    "expected_answer": "DDIM Fast Sampler records an FID score of 4.67 with 50 sampling steps.",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q6_conversational_latency_bottleneck",
+    "category": "conversational",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 2,
+    "question": "Why is standard DDPM ancestral sampling considered too slow for interactive real-time applications?",
+    "ground_truth_tokens": [
+      "1000 sequential",
+      "forward evaluations",
+      "latency",
+      "20 seconds"
+    ],
+    "expected_answer": "Standard reverse sampling requires T = 1000 sequential network evaluations per sample, taking ~20 seconds.",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q7_conversational_markov_chain",
+    "category": "conversational",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 1,
+    "question": "How does the forward diffusion Markov chain corrupt images into noise?",
+    "ground_truth_tokens": [
+      "Gaussian noise",
+      "variance schedule",
+      "beta_1 to beta_T"
+    ],
+    "expected_answer": "The forward process adds gradual Gaussian noise according to variance schedule beta_1 to beta_T until the image becomes pure noise.",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q8_citation_ddim_paper",
+    "category": "citation",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 2,
+    "question": "Which conference paper and authors are cited for Denoising Diffusion Implicit Models (DDIM)?",
+    "ground_truth_tokens": [
+      "Song et al.",
+      "2020",
+      "Denoising Diffusion Implicit Models",
+      "ICLR"
+    ],
+    "expected_answer": "Song et al. (2020) authored Denoising Diffusion Implicit Models at ICLR [Document: diffusion_generative_models.pdf, Page: 2].",
+    "should_abstain": false
+  },
+  {
+    "id": "p4_q9_abstain_panama_canal",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "What is the total length of the Panama Canal in kilometers and how many locks does it possess?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p4_q10_abstain_chemical_elements",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "What is the atomic number and standard atomic weight of the chemical element Californium?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p5_q1_factual_moment_formulas",
+    "category": "factual",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 1,
+    "question": "What mathematical formulas define the first and second moment updates in Adam?",
+    "ground_truth_tokens": [
+      "m_t = beta_1 * m_{t-1}",
+      "v_t = beta_2 * v_{t-1}",
+      "bias corrections"
+    ],
+    "expected_answer": "m_t = beta_1 * m_{t-1} + (1 - beta_1) * g_t and v_t = beta_2 * v_{t-1} + (1 - beta_2) * g_t^2.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q2_factual_default_hyperparams",
+    "category": "factual",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 2,
+    "question": "What are the default recommended hyperparameter values for alpha, beta_1, beta_2, and epsilon?",
+    "ground_truth_tokens": [
+      "alpha = 0.001",
+      "beta_1 = 0.9",
+      "beta_2 = 0.999",
+      "epsilon = 1e-8"
+    ],
+    "expected_answer": "Recommended defaults: alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q3_factual_bias_correction",
+    "category": "factual",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 1,
+    "question": "Why are bias corrections m_hat_t and v_hat_t necessary in Adam?",
+    "ground_truth_tokens": [
+      "counteract initialization bias",
+      "near zero",
+      "1 - beta_1^t",
+      "1 - beta_2^t"
+    ],
+    "expected_answer": "Bias corrections counteract the initialization bias of moment vectors towards zero in the initial training steps.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q4_table_adam_epochs",
+    "category": "table",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 1,
+    "question": "Based on Table 1, how many epochs did Adam require to reach 1% test error compared to Standard SGD?",
+    "ground_truth_tokens": [
+      "8 Epochs",
+      "35 Epochs",
+      "Adam",
+      "Standard SGD"
+    ],
+    "expected_answer": "According to Table 1, Adam required 8 epochs to reach 1% error, whereas Standard SGD required 35 epochs.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q5_table_memory_overhead",
+    "category": "table",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 1,
+    "question": "In Table 1, what memory overhead is specified for Adam compared to AdaGrad and SGD?",
+    "ground_truth_tokens": [
+      "2 * O(d)",
+      "O(d)",
+      "O(1)",
+      "Memory Overhead"
+    ],
+    "expected_answer": "Adam requires 2 * O(d) memory overhead, compared to O(d) for AdaGrad and O(1) for Standard SGD.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q6_conversational_convergence_counterexample",
+    "category": "conversational",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 2,
+    "question": "What theoretical counterexample regarding Adam's convergence was identified by Reddi et al.?",
+    "ground_truth_tokens": [
+      "Reddi et al.",
+      "fail to converge",
+      "non-monotone",
+      "AMSGrad"
+    ],
+    "expected_answer": "Reddi et al. proved that non-monotone effective learning rates can prevent Adam from converging in simple 1D convex settings.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q7_conversational_regret_bound",
+    "category": "conversational",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 2,
+    "question": "What theoretical regret bound does Adam guarantee in online convex optimization settings?",
+    "ground_truth_tokens": [
+      "O(sqrt(T))",
+      "regret bound",
+      "convex optimization"
+    ],
+    "expected_answer": "Adam guarantees a theoretical regret bound of O(sqrt(T)) in online convex optimization settings.",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q8_citation_original_iclr",
+    "category": "citation",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 2,
+    "question": "Which conference proceedings and authors are cited for the original introduction of Adam?",
+    "ground_truth_tokens": [
+      "Kingma and Ba",
+      "2015",
+      "ICLR",
+      "Stochastic Optimization"
+    ],
+    "expected_answer": "Kingma and Ba introduced Adam at ICLR 2015 [Document: adam_optimizer_analysis.pdf, Page: 2].",
+    "should_abstain": false
+  },
+  {
+    "id": "p5_q9_abstain_shakespeare_plays",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "How many total sonnets and comedy plays did William Shakespeare author during his lifetime?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "p5_q10_abstain_olympic_games",
+    "category": "abstention",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "In what city were the 2008 Summer Olympic Games held and which nation won the most gold medals?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
     "should_abstain": true
   }
 ]

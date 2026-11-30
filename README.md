@@ -1,6 +1,6 @@
 # 🎓 Academic Document Assistant (Hybrid RAG)
 
-> **Next-Generation Academic RAG Chatbot:** Ground conversational AI strictly in research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
+> **Next-Generation Academic RAG Chatbot:** Page-level citation verification, abstention control, table-aware retrieval and reproducible low-cost academic deployment. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red.svg)](https://streamlit.io/)
@@ -49,24 +49,25 @@ Most student RAG projects use naive character splitting and basic single-prompt 
 
 ## ⚖️ Comparison: Base Paper vs. This Project
 
-This project is inspired by the research paper *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*, but engineered specifically for accessible, auditable, and student-friendly deployment:
+This project is positioned alongside the research paper *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*, but engineered specifically for accessible, auditable, and student-friendly academic deployment:
 
 | Dimension | Base Research Paper | Academic Document Assistant (This Project) |
 | :--- | :--- | :--- |
-| **Primary Strength** | Multimodal figure understanding & local SLM privacy | Page-level citation accuracy, claim verification & zero-cost web deployment |
-| **Document Figures** | Multimodal vision encoder (PaliGemma / LLaVA) | Layout-aware text + vector table extraction to Markdown (`pdfplumber`) *(No raw diagram vision yet)* |
-| **Table Parsing** | Vision-based bounding box extraction | Vector boundary parsing converted to GitHub Markdown tables |
-| **Candidate Reranking**| Local heavy Cross-Encoder | Dual-engine reranker: `CrossEncoder` with safe in-memory token interaction fallback |
-| **Citation Precision** | Chunk / Document-level retrieval | **Claim-level citations** formatted strictly as `[Document: filename, Page: N]` |
-| **Hallucination Control**| Model-dependent generation | **Dual-layer guardrail**: Similarity cutoff ($< 0.40$) + Post-generation claim verification |
-| **Hardware Required** | 16 GB - 24 GB VRAM GPU | Runs smoothly on standard CPU / 100% Free Streamlit Cloud (1 GB RAM) |
+| **Primary Strength** | Multimodal figure understanding, local SLM privacy & benchmark evaluation | Page-level citation verification, abstention control, table-aware retrieval & zero-cost web deployment |
+| **Multimodal / Vision** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM footprint) for scientific figures & charts | Layout-aware text + vector table extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) *(No raw diagram vision yet)* |
+| **LLM Inference** | Local open-source Small Language Models (SLMs) | Google Gemini 2.0 Flash (high-speed free-tier API) |
+| **Hardware Used** | Local NVIDIA RTX 4060 Ti with 8 GB VRAM | Runs smoothly on standard CPU / 100% Free Streamlit Cloud (1 GB RAM) |
+| **Table Parsing** | Vision-based bounding box extraction via VLM | Vector boundary parsing converted to GitHub Markdown tables |
+| **Candidate Reranking**| Local Cross-Encoder model | Dual-engine reranker: `CrossEncoder` (`sentence-transformers`) with safe lightweight in-memory fallback |
+| **Citation Precision** | Passage / document-level retrieval | **Claim-level citations** formatted strictly as `[Document: filename, Page: N]` on every verified sentence |
+| **Hallucination Control**| Model parameters & temperature | **Dual-layer guardrail**: Similarity cutoff ($< 0.38$) + Post-generation claim verification |
 | **Academic Utilities** | None (Raw benchmark script) | LaTeX rendering, BibTeX generator, Research Briefs, `.npz` Knowledge Base export/import |
-| **Hosting Cost** | Dedicated GPU server costs | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
+| **Hosting Cost** | Local GPU workstation cost | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
 
 ### 🔍 Honest Limitations
-* **No Full Diagram Vision:** While tables are extracted into clean Markdown text, raster image diagrams (e.g. flowcharts, architecture diagrams) are not yet visually parsed.
-* **API Dependency:** Uses Google Gemini free-tier API rather than running a fully offline local model weights file.
-* **Evaluation Scope:** The built-in benchmark dataset contains 10 rigorous academic questions designed for clear verification rather than tens of thousands of automated crawl queries.
+* **No Raw Diagram Computer Vision:** While tables are extracted into structured Markdown text and figure captions are tagged (`chunk_type="figure_caption"`), raw raster diagrams (flowcharts, architecture plots) are not yet visually processed by a vision model.
+* **API Dependency:** Relies on Google Gemini free-tier API for embeddings and generation rather than fully offline local SLM weights.
+* **Evaluation Scope:** Multi-document evaluation suite across 5 domain papers (50 questions), evaluating factual, table, conversational, citation, and abstention tasks.
 
 ---
 
@@ -75,7 +76,7 @@ This project is inspired by the research paper *"Multimodal Hybrid Retrieval-Aug
 ```
 PDF Document
     │
-    ├──► Layout-Aware Text Extraction (pypdf layout mode) ──► Recursive Semantic Chunking [chunk_type: text]
+    ├──► Layout-Aware Text Extraction (pypdf layout mode) ──► Recursive Semantic Chunking [chunk_type: text / figure_caption]
     │                                                                   │
     └──► Vector Table Extraction (pdfplumber) ──► Markdown Conversion ──► [chunk_type: table]
                                                                         │
@@ -89,11 +90,11 @@ User Query ──► Contextual Query Rewrite ──► Hybrid Retrieval (Recipr
                                                         Optional Cross-Encoder Reranking
                                                                         │
                                                                         ▼
-                                                    Anti-Hallucination Cutoff (>= 0.40)
+                                                    Anti-Hallucination Cutoff (>= 0.38)
                                                                         │
-                                                                        ├─── [< 0.40] ──► "I don't know..."
+                                                                        ├─── [< 0.38] ──► "I don't know..."
                                                                         │
-                                                                        └─── [>= 0.40]
+                                                                        └─── [>= 0.38]
                                                                                 │
                                                                                 ▼
                                                                 Grounded LLM Generation
@@ -206,7 +207,7 @@ Professors test RAG systems by asking questions that are intentionally **not** p
 2. Ask: *"What is the capital of Australia?"* or *"Who won the 1994 FIFA World Cup?"*
 3. **Observed Output:**
    > *"I don't know — that information is not in the uploaded documents."*
-4. **Why it happens:** The system evaluates cosine similarity and BM25 alignment. If the top candidate score falls below `SIMILARITY_CUTOFF` (0.40), the query is blocked before reaching the generator, eliminating hallucinations.
+4. **Why it happens:** The system evaluates cosine similarity and BM25 alignment. If the top candidate score falls below `SIMILARITY_CUTOFF` (0.38), the query is blocked before reaching the generator, eliminating hallucinations.
 
 ---
 

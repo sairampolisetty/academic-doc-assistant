@@ -4,58 +4,59 @@
 3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >> endobj
 4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >> endobj
 5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-6 0 obj << /Length 1800 >> stream
-BT /F1 16 Tf 50 740 Td (Attention Mechanisms in Deep Neural Networks) Tj ET
-BT /F1 11 Tf 50 715 Td (Author: Dr. Alex Rivera - Department of Computer Science) Tj ET
-BT /F1 10 Tf 50 685 Td (Abstract: We present an empirical analysis of multi-head self-attention mechanisms.) Tj ET
-BT /F1 10 Tf 50 670 Td (Our proposed Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.) Tj ET
-BT /F1 10 Tf 50 655 Td (Unlike standard dot-product attention, cosine normalization stabilizes gradient variance.) Tj ET
-BT /F1 12 Tf 50 625 Td (Section 1: Mathematical Formulation) Tj ET
-BT /F1 10 Tf 50 605 Td (Given queries Q and keys K of dimension d_k, attention weights are computed as:) Tj ET
-BT /F1 10 Tf 50 590 Td (Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V) Tj ET
-BT /F1 10 Tf 50 575 Td (The computational complexity per layer is O(n^2 * d) where n is sequence length.) Tj ET
-BT /F1 11 Tf 50 540 Td (Table 1: Performance and Efficiency Comparison on WMT 2014) Tj ET
+6 0 obj << /Length 2056 >> stream
+BT /F1 15 Tf 50 740 Td (Attention Mechanisms in Deep Neural Networks) Tj ET
+BT /F1 10 Tf 50 718 Td (Dr. Alex Rivera - Department of Computer Science) Tj ET
+BT /F1 10 Tf 50 690 Td (Abstract: We present an empirical analysis of multi-head self-attention mechanisms.) Tj ET
+BT /F1 10 Tf 50 674 Td (Our proposed Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.) Tj ET
+BT /F1 10 Tf 50 658 Td (Unlike standard dot-product attention, cosine normalization stabilizes gradient variance.) Tj ET
+BT /F1 10 Tf 50 642 Td (Section 1: Mathematical Formulation and Attention Mapping) Tj ET
+BT /F1 10 Tf 50 626 Td (Given queries Q and keys K of dimension d_k, attention weights are computed as:) Tj ET
+BT /F1 10 Tf 50 610 Td (Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V) Tj ET
+BT /F1 10 Tf 50 594 Td (The computational complexity per layer is O(n^2 * d) where n is sequence length.) Tj ET
+BT /F1 10 Tf 50 578 Td (Multi-head attention projects queries, keys, and values h times into d_k, d_k, and d_v dimensions.) Tj ET
+BT /F1 11 Tf 50 552 Td (Table 1: Benchmark and Empirical Comparison) Tj ET
 0.5 w
-50 420 500 100 re S
-50 495 500 0 re S
-50 470 500 0 re S
-50 445 500 0 re S
-200 420 0 100 re S
-290 420 0 100 re S
-410 420 0 100 re S
-BT /F1 9 Tf 55 503 Td (Model Architecture) Tj ET
-BT /F1 9 Tf 205 503 Td (BLEU Score) Tj ET
-BT /F1 9 Tf 295 503 Td (Speedup) Tj ET
-BT /F1 9 Tf 415 503 Td (Complexity) Tj ET
-BT /F1 9 Tf 55 478 Td (Standard Dot-Product) Tj ET
-BT /F1 9 Tf 205 478 Td (27.2) Tj ET
-BT /F1 9 Tf 295 478 Td (1.00x) Tj ET
-BT /F1 9 Tf 415 478 Td (O(n^2 * d)) Tj ET
-BT /F1 9 Tf 55 453 Td (Scaled Cosine Attention) Tj ET
-BT /F1 9 Tf 205 453 Td (28.4) Tj ET
-BT /F1 9 Tf 295 453 Td (1.18x) Tj ET
-BT /F1 9 Tf 415 453 Td (O(n^2 * d)) Tj ET
-BT /F1 9 Tf 55 428 Td (Recurrent LSTM Baseline) Tj ET
-BT /F1 9 Tf 205 428 Td (25.5) Tj ET
-BT /F1 9 Tf 295 428 Td (0.62x) Tj ET
-BT /F1 9 Tf 415 428 Td (O(n * d^2)) Tj ET
-
+50 439 500 88 re S
+50 527 500 0 re S
+50 505 500 0 re S
+50 483 500 0 re S
+50 461 500 0 re S
+180 439 0 88 re S
+280 439 0 88 re S
+390 439 0 88 re S
+BT /F1 9 Tf 55 512 Td (Model Architecture) Tj ET
+BT /F1 9 Tf 185 512 Td (BLEU Score) Tj ET
+BT /F1 9 Tf 285 512 Td (Speedup) Tj ET
+BT /F1 9 Tf 395 512 Td (Complexity) Tj ET
+BT /F1 9 Tf 55 490 Td (Standard Dot-Product) Tj ET
+BT /F1 9 Tf 185 490 Td (27.2) Tj ET
+BT /F1 9 Tf 285 490 Td (1.00x) Tj ET
+BT /F1 9 Tf 395 490 Td (O(n^2 * d)) Tj ET
+BT /F1 9 Tf 55 468 Td (Scaled Cosine Attention) Tj ET
+BT /F1 9 Tf 185 468 Td (28.4) Tj ET
+BT /F1 9 Tf 285 468 Td (1.18x) Tj ET
+BT /F1 9 Tf 395 468 Td (O(n^2 * d)) Tj ET
+BT /F1 9 Tf 55 446 Td (Recurrent LSTM Baseline) Tj ET
+BT /F1 9 Tf 185 446 Td (25.5) Tj ET
+BT /F1 9 Tf 285 446 Td (0.62x) Tj ET
+BT /F1 9 Tf 395 446 Td (O(n * d^2)) Tj ET
+BT /F1 10 Tf 50 411 Td (Figure 1: Training convergence loss curves comparing Scaled Cosine vs Dot-Product.) Tj ET
 endstream
 endobj
-7 0 obj << /Length 1166 >> stream
-BT /F1 12 Tf 50 740 Td (Section 2: Experimental Evaluation and Benchmark Results) Tj ET
-BT /F1 10 Tf 50 715 Td (We evaluated our model on the GLUE benchmark and WMT 2014 English-to-German translation.) Tj ET
-BT /F1 10 Tf 50 700 Td (The model achieved a BLEU score of 28.4, outperforming the baseline by 1.2 points.) Tj ET
-BT /F1 10 Tf 50 685 Td (The Adam optimizer was configured with beta_1 = 0.9, beta_2 = 0.98, and lr = 5e-4.) Tj ET
-BT /F1 10 Tf 50 670 Td (Training was conducted across 8 NVIDIA V100 GPUs with batch size of 128.) Tj ET
-BT /F1 12 Tf 50 635 Td (Section 3: Key Limitations) Tj ET
-BT /F1 10 Tf 50 610 Td (1. Quadratic memory footprint O(n^2) restricts sequence processing beyond 4096 tokens.) Tj ET
-BT /F1 10 Tf 50 595 Td (2. Susceptibility to out-of-vocabulary tokens when using unigram subword tokenization.) Tj ET
-BT /F1 10 Tf 50 580 Td (3. High sensitivity to learning rate warmup schedules during early training steps.) Tj ET
-BT /F1 12 Tf 50 545 Td (References) Tj ET
-BT /F1 10 Tf 50 520 Td (Vaswani et al., 2017. Attention Is All You Need. NeurIPS.) Tj ET
-BT /F1 10 Tf 50 505 Td (Ba et al., 2016. Layer Normalization. arXiv:1607.06450.) Tj ET
-
+7 0 obj << /Length 1193 >> stream
+BT /F1 10 Tf 50 740 Td (Section 2: Experimental Evaluation and Benchmark Results) Tj ET
+BT /F1 10 Tf 50 722 Td (We evaluated our model on the GLUE benchmark and WMT 2014 English-to-German translation.) Tj ET
+BT /F1 10 Tf 50 704 Td (The model achieved a BLEU score of 28.4, outperforming the baseline by 1.2 points.) Tj ET
+BT /F1 10 Tf 50 686 Td (The Adam optimizer was configured with beta_1 = 0.9, beta_2 = 0.98, and lr = 5e-4.) Tj ET
+BT /F1 10 Tf 50 668 Td (Training was conducted across 8 NVIDIA V100 GPUs with batch size of 128.) Tj ET
+BT /F1 10 Tf 50 650 Td (Section 3: Key Limitations and Scalability Bottlenecks) Tj ET
+BT /F1 10 Tf 50 632 Td (1. Quadratic memory footprint O(n^2) restricts sequence processing beyond 4096 tokens.) Tj ET
+BT /F1 10 Tf 50 614 Td (2. Susceptibility to out-of-vocabulary tokens when using unigram subword tokenization.) Tj ET
+BT /F1 10 Tf 50 596 Td (3. High sensitivity to learning rate warmup schedules during early training steps.) Tj ET
+BT /F1 10 Tf 50 578 Td (References) Tj ET
+BT /F1 10 Tf 50 560 Td (Vaswani et al., 2017. Attention Is All You Need. NeurIPS.) Tj ET
+BT /F1 10 Tf 50 542 Td (Ba et al., 2016. Layer Normalization. arXiv:1607.06450.) Tj ET
 endstream
 endobj
 xref

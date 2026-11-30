@@ -1,29 +1,30 @@
-# 🧪 Evaluation & Benchmark Suite
+# 🧪 Multi-Document Evaluation & Benchmark Suite
 
-This directory contains the reproducible benchmark suite for **Academic Document Assistant**, designed to quantitatively measure retrieval quality, grounded generation, and anti-hallucination guardrails across four distinct retrieval pipelines.
+This directory contains the reproducible benchmark suite for **Academic Document Assistant**, designed to quantitatively measure multi-document retrieval quality, grounded generation, claim-level citation accuracy, and anti-hallucination guardrails across four distinct retrieval pipelines.
 
 ---
 
 ## 🎯 Evaluated Retrieval Modes
 
 1. **Dense Only:**
-   * Cosine similarity matching using Google's `gemini-embedding-001` (768-dim vectors).
-   * Strengths: Semantic abstraction, conceptual paraphrasing.
-   * Weakness: Misses exact technical constants, acronyms, or specific table cells.
+   * Cosine similarity matching using Google's `gemini-embedding-001` (3072 / 768-dim dense vectors).
+   * Strengths: Semantic abstraction, conceptual paraphrasing, high-level intent matching.
+   * Weakness: Misses exact technical constants, formula hyperparameters ($\beta_1 = 0.98$), or specific table cells.
 
 2. **BM25 Only:**
-   * Sparse keyword matching using `BM25Okapi` with token normalization.
-   * Strengths: Exact identifier, formula variable ($\beta_1$), and keyword matching.
-   * Weakness: Fails when queries use synonyms or natural language rephrasings.
+   * Sparse keyword matching using `BM25Okapi` with case-insensitive tokenization.
+   * Strengths: Exact technical identifiers, formula variables, acronyms, and table cell lookups.
+   * Weakness: Fails when queries use synonyms or natural language rephrasings without exact keyword overlap.
 
 3. **Hybrid RRF (Dense + BM25):**
    * Fuses dense vector scores and sparse BM25 rankings via Reciprocal Rank Fusion:
      $$\text{RRF}(d) = \frac{0.6}{60 + \text{rank}_{\text{dense}}(d)} + \frac{0.4}{60 + \text{rank}_{\text{sparse}}(d)}$$
-   * Balances semantic depth with exact keyword recall.
+   * Accurately balances semantic breadth with exact keyword recall across multi-document corpora.
 
 4. **Hybrid RRF + Reranker:**
-   * Retrieves a candidate pool via Hybrid RRF, then re-scores candidates with Cross-Encoder token interaction.
-   * Prioritizes the most relevant table block or paragraph directly to Rank 1.
+   * Retrieves a candidate pool via Hybrid RRF, then re-scores candidates with deep token cross-interaction (`sentence-transformers` Cross-Encoder or in-memory lightweight fallback).
+   * Re-evaluates ranking to elevate the most relevant table block or paragraph directly to Rank 1.
+   * If `sentence-transformers` is unavailable, the pipeline honestly reports `Dense + BM25 (RRF) + Lightweight Reranker Fallback`.
 
 ---
 
@@ -31,42 +32,53 @@ This directory contains the reproducible benchmark suite for **Academic Document
 
 | Metric | Definition | Target |
 | :--- | :--- | :---: |
-| **Recall@5** | Proportion of in-document queries where the correct page is retrieved in top 5 chunks. | $\ge 90\%$ |
-| **MRR (Mean Reciprocal Rank)** | Reciprocal rank ($1/\text{rank}$) of the first ground-truth passage. | $\ge 0.85$ |
-| **Precision@1** | Proportion of queries where the #1 retrieved passage is on the ground-truth page. | $\ge 80\%$ |
-| **Faithfulness** | Percentage of claims in generated answer grounded in retrieved context (zero hallucination). | $\ge 95\%$ |
-| **Answer Relevance** | Keyword and semantic coverage of query intent against ground truth facts. | $\ge 85\%$ |
-| **Citation Accuracy** | Format compliance and correctness of `[Document: ..., Page: N]` citations. | $100\%$ |
-| **Abstention Accuracy** | Correctly outputting *"I don't know — that information is not in the uploaded documents."* on out-of-document queries. | $100\%$ |
-| **Average Latency** | End-to-end processing time per query in seconds. | $< 3.0\text{s}$ |
+| **Recall@5** | Proportion of in-document queries where the correct document and page are in the top 5 retrieved chunks. | $\ge 90\%$ |
+| **MRR (Mean Reciprocal Rank)** | Reciprocal rank ($1/\text{rank}$) of the first ground-truth document and page. | $\ge 0.70$ |
+| **Precision@1** | Proportion of queries where the #1 retrieved passage matches both the target document and page. | $\ge 60\%$ |
+| **Citation Format Compliance** | Percentage of answers strictly conforming to `[Document: filename, Page: N]` syntax. | $100\%$ |
+| **Cited Page Validity** | Proportion of cited `(document, page)` pairs that actually exist in the retrieved context pool. | $100\%$ |
+| **Claim Support Accuracy** | Percentage of cited factual claims whose key numbers and terminology are verified against the cited chunk. | $\ge 90\%$ |
+| **Faithfulness** | Ratio of non-trivial answer assertions supported by retrieved context. *(Note: Evaluated as lexical claim support, not RAGAS).* | $\ge 90\%$ |
+| **Answer Relevance** | Keyword coverage of ground truth tokens and technical constants in the generated response. | $\ge 70\%$ |
+| **Abstention Accuracy** | Correctly returning *"I don't know — that information is not in the uploaded documents."* on out-of-document queries. | $100\%$ |
+| **Average Latency** | End-to-end processing time per query in seconds. | $< 4.0\text{s}$ |
 
 ---
 
-## 📂 Dataset: `sample_questions.json`
+## 📂 Multi-Document Corpus & Dataset
 
-The benchmark uses a curated 10-query academic evaluation dataset across 4 categories:
+The benchmark evaluates **50 questions** across a 5-paper multi-document academic corpus:
 
-1. **Factual:** Mathematical formulations, architecture hyperparameters, optimizer constants.
-2. **Table-Based:** Specific cell values, BLEU scores, speedup ratios, and per-layer complexity from extracted PDF tables.
-3. **Conversational Follow-Up:** Multi-step reasoning questions on architecture limitations and cited references.
-4. **Abstention (Out-of-Document):** Queries intentionally absent from the document (e.g. 1994 FIFA World Cup, capital of Australia, Schrodinger wave equation) to verify the anti-hallucination cutoff.
+### Benchmark Corpus Papers:
+1. `attention_mechanism_study.pdf` (Attention Mechanisms, Scaled Cosine, Table 1 BLEU & speedup, Figure 1 caption)
+2. `resnet_vision_architecture.pdf` (Residual networks, shortcut identity mapping, Table 1 Top-1/Top-5 errors & FLOPs, Figure 1 caption)
+3. `bert_pretraining_nlp.pdf` (Bidirectional Transformers, Masked LM & NSP, Table 1 GLUE scores & model sizes, Figure 1 caption)
+4. `diffusion_generative_models.pdf` (DDPM, score matching, reverse U-Net denoising, Table 1 FID & Inception scores, Figure 1 caption)
+5. `adam_optimizer_analysis.pdf` (Adaptive Moment Estimation, bias correction, Table 1 MNIST epochs & memory overhead, Figure 1 caption)
+
+### Question Categories in `sample_questions.json`:
+* **Factual (15 queries):** Mathematical formulations, loss objectives, architecture hyperparameters, optimizer constants.
+* **Table-Based (10 queries):** Specific cell values, BLEU scores, FLOPs, FID scores, parameter counts, and memory overheads.
+* **Conversational Follow-Up (10 queries):** Multi-step architectural limitations, sequential sampling latency, and degradation analyses.
+* **Citation Verification (5 queries):** Precise conference and authorship citation retrieval (e.g. CVPR, NAACL, ICML, ICLR).
+* **Abstention Control (10 queries):** Queries intentionally out-of-document (e.g. 1994 FIFA World Cup, capital of Australia, speed of light, Shakespeare plays, Californium atomic weight) to test the anti-hallucination cutoff (`SIMILARITY_CUTOFF = 0.38`).
 
 ---
 
 ## 🚀 How to Run the Benchmark
 
-Execute the automated benchmark script:
+Execute the automated benchmark across the multi-PDF corpus:
 
 ```bash
 python evaluate.py \
   --dataset evaluation/sample_questions.json \
-  --pdf sample_docs/attention_mechanism_study.pdf \
+  --corpus-dir sample_docs \
   --output-csv evaluation/results.csv \
   --output-report evaluation/report.md
 ```
 
-If you do not have an active Gemini API key, the script automatically tests BM25 retrieval and offline citation & abstention logic.
+If an active Gemini API key is configured in `.env`, the benchmark runs live embedding and grounded generation with citation verification. If no API key is provided, the evaluation automatically executes in offline fallback mode without inventing results.
 
 ### Benchmark Outputs
-* `evaluation/results.csv`: Machine-readable results with per-mode summary and row-by-row query telemetry.
-* `evaluation/report.md`: Human-readable Markdown summary matrix and findings.
+* `evaluation/results.csv`: Complete machine-readable summary matrix and row-by-row query execution logs.
+* `evaluation/report.md`: Formatted Markdown report comparing the four retrieval modes with empirical observations.

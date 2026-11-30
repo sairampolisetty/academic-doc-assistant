@@ -1,8 +1,7 @@
 """
-Academic Document Assistant.
-A clean, unique ChatGPT & Gemini-inspired interface for academic research papers.
-Features a dedicated left drawer for document management, an attractive application
-showcase in the main area, and claim-level citation checking.
+Academic Document Assistant — Dark Neomorphism Edition.
+Unique neomorphic dark-glass interface with glowing accents.
+Left sidebar drawer | Claim-level citations | Anti-hallucination cutoff.
 """
 
 import importlib
@@ -50,7 +49,6 @@ def get_api_key() -> str:
 
 
 def save_api_key_to_env(key_val: str):
-    """Saves the key to .env file for permanent local use."""
     env_path = os.path.join(os.path.dirname(__file__), ".env")
     with open(env_path, "w", encoding="utf-8") as f:
         f.write(f"GEMINI_API_KEY={key_val.strip()}\n")
@@ -81,345 +79,328 @@ def init_state():
 init_state()
 
 # ---------------------------------------------------------------------------
-# Page Configuration & Clean Obsidian Theme
+# Page Configuration — Dark Neomorphism Theme
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Academic Assistant",
+    page_title="Academic AI",
     page_icon="🎓",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-st.markdown(
-    """
-    <style>
-    /* 1. Global Reset & Typography */
-    html, body, [class*="css"] {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    }
+NEO_CSS = """
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   DARK NEOMORPHISM — Base: #0e0e14, Raise: +shadow, Inset: -shadow
+   Accent: #7c5ef5 / #a78bfa glow
+═══════════════════════════════════════════════════════════════════ */
 
-    /* Total Elimination of Streamlit Header & Toolbar dead space */
-    header[data-testid="stHeader"],
-    .stAppHeader,
-    [data-testid="stHeader"],
-    [data-testid="stToolbar"],
-    header {
-        display: none !important;
-        height: 0px !important;
-        min-height: 0px !important;
-        max-height: 0px !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        visibility: hidden !important;
-        border: none !important;
-    }
+/* 0. Reset & font */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, [class*="css"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0e0e14 !important;
+    color: #d1d5db !important;
+}
 
-    /* Zero out all top padding on application root and main section */
-    [data-testid="stAppViewContainer"],
-    [data-testid="stAppViewContainer"] > section,
-    [data-testid="stMain"],
-    .stMain,
-    section.stMain,
-    #Main {
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
+/* 1. Kill Streamlit chrome completely */
+header[data-testid="stHeader"],
+.stAppHeader,
+[data-testid="stHeader"],
+[data-testid="stToolbar"] {
+    display: none !important;
+    height: 0 !important; min-height: 0 !important;
+    padding: 0 !important; margin: 0 !important;
+    visibility: hidden !important;
+}
+#MainMenu, footer, [data-testid="stFooter"],
+.stDeployButton, .stAppDeployButton,
+[class*="viewerBadge"], [data-testid="manage-app-button"],
+[class*="ProfileButton"], [class*="floatingButton"],
+[data-testid="stStatusWidget"] {
+    display: none !important; visibility: hidden !important;
+}
 
-    /* 2. Main Centered Chat Container - Strict Top Zeroing across all Streamlit versions */
+/* 2. App background & zero top padding */
+[data-testid="stAppViewContainer"],
+[data-testid="stAppViewContainer"] > section,
+[data-testid="stMain"],
+.stMain, section.stMain, #Main {
+    background: #0e0e14 !important;
+    padding-top: 0 !important; margin-top: 0 !important;
+}
+
+/* 3. Main block container */
+.stMainBlockContainer,
+[data-testid="stMainBlockContainer"],
+div.block-container,
+.stMain .block-container,
+section.stMain .block-container,
+.main .block-container {
+    max-width: 54rem !important;
+    margin: 0 auto !important;
+    padding-top: 1.4rem !important;
+    padding-bottom: 7rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+    background: transparent !important;
+}
+@media (max-width: 768px) {
     .stMainBlockContainer,
     [data-testid="stMainBlockContainer"],
-    .block-container,
-    [data-testid="stBlockContainer"],
-    div.block-container,
-    .stMain .block-container,
-    section.stMain .block-container,
-    .main .block-container {
-        max-width: 52rem !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        margin-top: 0 !important;
-        padding-top: 0.35rem !important;
-        padding-bottom: 6.5rem !important;
-    }
+    div.block-container { padding: 0.8rem 0.8rem 7rem 0.8rem !important; }
+}
 
-    @media (max-width: 768px) {
-        .stMainBlockContainer,
-        [data-testid="stMainBlockContainer"],
-        .block-container,
-        [data-testid="stBlockContainer"],
-        div.block-container {
-            padding-left: 0.65rem !important;
-            padding-right: 0.65rem !important;
-            padding-top: 0.25rem !important;
-            padding-bottom: 6rem !important;
-        }
-    }
+/* Tight vertical rhythm */
+[data-testid="stVerticalBlock"],
+[data-testid="stVerticalBlockBorderWrapper"],
+.stElementContainer { gap: 0.6rem !important; }
 
-    /* Tighten vertical gaps between elements in Main area */
-    [data-testid="stVerticalBlock"],
-    [data-testid="stVerticalBlockBorderWrapper"],
-    .stElementContainer {
-        gap: 0.35rem !important;
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
+/* 4. SIDEBAR */
+[data-testid="stSidebar"],
+section[data-testid="stSidebar"] {
+    background: #0e0e14 !important;
+    border-right: 1px solid rgba(124, 94, 245, 0.12) !important;
+}
 
-    /* 3. Hero Branding & Typography - Zero top gaps */
-    .hero-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        background: rgba(99, 102, 241, 0.12);
-        border: 1px solid rgba(99, 102, 241, 0.25);
-        border-radius: 9999px;
-        padding: 2px 9px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        color: #a5b4fc;
-        margin-top: 0 !important;
-        margin-bottom: 0.2rem !important;
-    }
-    .hero-title,
-    h1.hero-title,
-    h1 {
-        font-size: 1.85rem !important;
-        font-weight: 800 !important;
-        letter-spacing: -0.03em !important;
-        line-height: 1.15 !important;
-        background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%) !important;
-        -webkit-background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
-        margin-top: 0.1rem !important;
-        margin-bottom: 0.25rem !important;
-        padding: 0 !important;
-    }
-    .hero-sub {
-        font-size: 0.86rem;
-        color: #94a3b8;
-        line-height: 1.35;
-        max-width: 36rem;
-        margin: 0 auto 0.65rem auto !important;
-        padding: 0 !important;
-    }
+/* sidebar header: position to top-right, no dead height */
+[data-testid="stSidebarHeader"], .stSidebarHeader {
+    position: absolute !important;
+    top: 0.5rem !important; right: 0.5rem !important;
+    width: auto !important; height: auto !important;
+    min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+    background: transparent !important; z-index: 200 !important;
+}
+[data-testid="stSidebarCollapseButton"] button {
+    height: 1.65rem !important; width: 1.65rem !important;
+    padding: 0 !important; margin: 0 !important;
+    background: rgba(124, 94, 245, 0.08) !important;
+    border: 1px solid rgba(124, 94, 245, 0.2) !important;
+    border-radius: 7px !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    transition: all 0.2s ease !important;
+}
+[data-testid="stSidebarCollapseButton"] button:hover {
+    background: rgba(124, 94, 245, 0.18) !important;
+    border-color: #7c5ef5 !important;
+    box-shadow: 0 0 10px rgba(124, 94, 245, 0.3) !important;
+}
 
-    @media (max-width: 768px) {
-        .hero-title, h1.hero-title, h1 { font-size: 1.45rem !important; }
-        .hero-sub { font-size: 0.8rem; margin-bottom: 0.5rem !important; }
-    }
+[data-testid="stSidebarContent"],
+.stSidebarContent {
+    padding-top: 0.5rem !important;
+    padding-left: 0.75rem !important; padding-right: 0.75rem !important;
+    margin-top: 0 !important;
+}
+[data-testid="stSidebarUserContent"] { padding-top: 0 !important; margin-top: 0 !important; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.4rem !important; }
 
-    /* 4. Showcase Feature Cards Grid (Compact & Proportional) */
-    .feature-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.45rem;
-        margin-bottom: 0.6rem;
-    }
-    @media (max-width: 640px) {
-        .feature-grid {
-            grid-template-columns: 1fr;
-            gap: 0.35rem;
-        }
-    }
-    .feature-card {
-        background: rgba(255, 255, 255, 0.025);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 9px;
-        padding: 0.5rem 0.75rem;
-        transition: all 0.15s ease;
-        text-align: left;
-        display: flex;
-        align-items: center;
-        gap: 9px;
-    }
-    .feature-card:hover {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(99, 102, 241, 0.35);
-    }
-    .feature-icon {
-        font-size: 1.15rem;
-        line-height: 1;
-        flex-shrink: 0;
-    }
-    .feature-heading {
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: #f3f4f6;
-        margin-bottom: 0.1rem;
-    }
-    .feature-desc {
-        font-size: 0.71rem;
-        color: #9ca3af;
-        line-height: 1.25;
-    }
+/* Sidebar toggle when collapsed */
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"] {
+    display: flex !important; visibility: visible !important;
+    position: fixed !important; top: 0.65rem !important; left: 0.65rem !important;
+    z-index: 999999 !important;
+    background: #17172a !important;
+    border: 1px solid rgba(124, 94, 245, 0.35) !important;
+    border-radius: 10px !important; padding: 6px 10px !important;
+    box-shadow: 4px 4px 10px #0a0a10, -2px -2px 6px rgba(255,255,255,0.03) !important;
+    transition: all 0.2s ease !important;
+}
+[data-testid="stSidebarCollapsedControl"]:hover,
+[data-testid="collapsedControl"]:hover {
+    border-color: #7c5ef5 !important;
+    box-shadow: 0 0 14px rgba(124, 94, 245, 0.4), 4px 4px 10px #0a0a10 !important;
+}
+[data-testid="stSidebarCollapsedControl"] svg,
+[data-testid="collapsedControl"] svg { fill: #a78bfa !important; }
 
-    /* 5. Custom Button Styling */
-    div[data-testid="stButton"] button {
-        border-radius: 10px !important;
-        font-size: 0.85rem !important;
-        font-weight: 500 !important;
-        border: 1px solid rgba(255, 255, 255, 0.09) !important;
-        background: rgba(255, 255, 255, 0.04) !important;
-        color: #e5e7eb !important;
-        padding: 0.42rem 0.85rem !important;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    }
-    div[data-testid="stButton"] button:hover {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border-color: rgba(99, 102, 241, 0.4) !important;
-        color: #ffffff !important;
-        transform: translateY(-1px) !important;
-    }
+/* 5. BUTTONS — Neomorphic Raised */
+div[data-testid="stButton"] button {
+    border-radius: 12px !important;
+    font-size: 0.84rem !important; font-weight: 500 !important;
+    background: #17172a !important;
+    border: 1px solid rgba(124, 94, 245, 0.15) !important;
+    color: #c4b5fd !important;
+    padding: 0.5rem 1rem !important;
+    box-shadow: 4px 4px 10px rgba(0,0,0,0.5), -2px -2px 6px rgba(255,255,255,0.025) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    text-align: left !important;
+}
+div[data-testid="stButton"] button:hover {
+    background: #1f1f38 !important;
+    border-color: rgba(124, 94, 245, 0.5) !important;
+    color: #ede9fe !important;
+    box-shadow: 6px 6px 14px rgba(0,0,0,0.6), -2px -2px 6px rgba(255,255,255,0.03),
+                0 0 16px rgba(124, 94, 245, 0.25) !important;
+    transform: translateY(-1px) !important;
+}
+div[data-testid="stButton"] button:active {
+    box-shadow: inset 2px 2px 6px rgba(0,0,0,0.5), inset -1px -1px 3px rgba(255,255,255,0.03) !important;
+    transform: translateY(0) !important;
+}
+/* Primary (New Chat / Index) */
+div[data-testid="stButton"] button[kind="primary"] {
+    background: linear-gradient(135deg, #5b3fd4 0%, #7c5ef5 100%) !important;
+    border: 1px solid rgba(167, 139, 250, 0.3) !important;
+    color: #ffffff !important;
+    box-shadow: 4px 4px 12px rgba(0,0,0,0.5), 0 0 20px rgba(124, 94, 245, 0.3) !important;
+}
+div[data-testid="stButton"] button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #6d4fe6 0%, #8d6ef8 100%) !important;
+    box-shadow: 4px 4px 16px rgba(0,0,0,0.6), 0 0 28px rgba(124, 94, 245, 0.45) !important;
+}
 
-    /* 6. Sidebar Drawer Styling - Absolute Zero Top Gap */
-    [data-testid="stSidebar"],
-    section[data-testid="stSidebar"],
-    .stSidebar {
-        background-color: #17181c !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
+/* 6. CHAT INPUT — Neomorphic Inset */
+[data-testid="stChatInput"] {
+    border-radius: 20px !important;
+    background: #12121f !important;
+    border: 1px solid rgba(124, 94, 245, 0.2) !important;
+    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.5), inset -2px -2px 5px rgba(255,255,255,0.025) !important;
+    transition: border-color 0.25s, box-shadow 0.25s !important;
+}
+[data-testid="stChatInput"]:focus-within {
+    border-color: rgba(124, 94, 245, 0.5) !important;
+    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.5), inset -2px -2px 5px rgba(255,255,255,0.025),
+                0 0 20px rgba(124, 94, 245, 0.2) !important;
+}
+[data-testid="stChatInput"] textarea { color: #e5e7eb !important; }
+[data-testid="stChatInput"] textarea::placeholder { color: #374151 !important; }
+[data-testid="stChatInput"] textarea:disabled { cursor: not-allowed !important; opacity: 0.5 !important; }
 
-    /* Take stSidebarHeader out of document flow so it adds ZERO vertical space */
-    [data-testid="stSidebarHeader"],
-    .stSidebarHeader {
-        position: absolute !important;
-        top: 0.45rem !important;
-        right: 0.55rem !important;
-        height: auto !important;
-        min-height: 0px !important;
-        width: auto !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        margin-bottom: 0 !important;
-        z-index: 100 !important;
-        background: transparent !important;
-    }
+/* 7. CHAT MESSAGES */
+[data-testid="stChatMessage"] {
+    border-radius: 16px !important;
+    padding: 0.9rem 1.1rem !important;
+    margin-bottom: 0.8rem !important;
+    border: 1px solid rgba(255,255,255,0.05) !important;
+    background: #12121f !important;
+    box-shadow: 4px 4px 12px rgba(0,0,0,0.4), -2px -2px 6px rgba(255,255,255,0.02) !important;
+}
 
-    [data-testid="stSidebarCollapseButton"] {
-        margin: 0 !important;
-        padding: 0 !important;
-    }
+/* 8. FILE UPLOADER */
+[data-testid="stFileUploader"] { padding: 0 !important; margin-bottom: 0.4rem !important; }
+[data-testid="stFileUploader"] section {
+    background: #12121f !important;
+    border: 1px dashed rgba(124, 94, 245, 0.25) !important;
+    border-radius: 10px !important;
+    padding: 0.5rem 0.75rem !important;
+    min-height: unset !important;
+    box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4) !important;
+}
+[data-testid="stFileUploader"] section small { display: none !important; }
 
-    [data-testid="stSidebarCollapseButton"] button {
-        height: 1.7rem !important;
-        width: 1.7rem !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: rgba(255, 255, 255, 0.04) !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        border-radius: 6px !important;
-    }
+/* 9. EXPANDER */
+[data-testid="stExpander"] {
+    background: #12121f !important;
+    border: 1px solid rgba(124, 94, 245, 0.12) !important;
+    border-radius: 12px !important;
+    box-shadow: 3px 3px 8px rgba(0,0,0,0.4) !important;
+}
+[data-testid="stExpander"] summary { color: #a78bfa !important; }
+[data-testid="stExpander"] summary:hover { color: #c4b5fd !important; }
 
-    /* Compact Sidebar Content starting at the very top */
-    [data-testid="stSidebarContent"],
-    .stSidebarContent {
-        padding-top: 0.45rem !important;
-        padding-left: 0.65rem !important;
-        padding-right: 0.65rem !important;
-        margin-top: 0 !important;
-    }
+/* 10. SCROLLBAR */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #0e0e14; }
+::-webkit-scrollbar-thumb { background: rgba(124, 94, 245, 0.3); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(124, 94, 245, 0.5); }
 
-    [data-testid="stSidebarUserContent"],
-    [data-testid="stSidebarContent"] > div:last-child {
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
+/* 11. COMPONENT CLASSES */
 
-    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
-        gap: 0.35rem !important;
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
+.neo-card {
+    background: #12121f;
+    border: 1px solid rgba(124, 94, 245, 0.1);
+    border-radius: 16px;
+    padding: 1rem 1.1rem;
+    box-shadow: 6px 6px 14px rgba(0,0,0,0.5), -3px -3px 8px rgba(255,255,255,0.025);
+    display: flex; align-items: flex-start; gap: 12px;
+    transition: all 0.2s ease;
+}
+.neo-card:hover {
+    border-color: rgba(124, 94, 245, 0.3);
+    box-shadow: 6px 6px 18px rgba(0,0,0,0.6), -3px -3px 8px rgba(255,255,255,0.03),
+                0 0 20px rgba(124, 94, 245, 0.12);
+    transform: translateY(-2px);
+}
+.neo-card-icon {
+    font-size: 1.35rem; line-height: 1;
+    padding: 0.4rem;
+    background: rgba(124, 94, 245, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(124, 94, 245, 0.15);
+    flex-shrink: 0;
+}
+.neo-card-title { font-size: 0.88rem; font-weight: 650; color: #e9d5ff; margin-bottom: 0.2rem; }
+.neo-card-desc { font-size: 0.76rem; color: #6b7280; line-height: 1.4; }
 
-    /* Compact File Uploader in Sidebar */
-    [data-testid="stFileUploader"] {
-        padding: 0 !important;
-        margin-bottom: 0.35rem !important;
-    }
-    [data-testid="stFileUploader"] section {
-        padding: 0.35rem 0.6rem !important;
-        min-height: unset !important;
-        border-radius: 8px !important;
-    }
-    [data-testid="stFileUploader"] section small {
-        display: none !important;
-    }
+.feature-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;
+    margin: 0 0 1rem 0;
+}
+@media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } }
 
-    /* Sidebar native toggle button */
-    [data-testid="stSidebarCollapsedControl"],
-    [data-testid="collapsedControl"] {
-        display: flex !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        position: fixed !important;
-        top: 0.6rem !important;
-        left: 0.6rem !important;
-        z-index: 999999 !important;
-        background: #1e1f28 !important;
-        border: 1px solid rgba(99, 102, 241, 0.4) !important;
-        border-radius: 10px !important;
-        padding: 5px 9px !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
-        transition: all 0.2s ease-in-out !important;
-    }
-    [data-testid="stSidebarCollapsedControl"]:hover,
-    [data-testid="collapsedControl"]:hover {
-        background: #2b2c3a !important;
-        border-color: #818cf8 !important;
-    }
-    [data-testid="stSidebarCollapsedControl"] svg,
-    [data-testid="collapsedControl"] svg {
-        fill: #e5e7eb !important;
-        stroke: #e5e7eb !important;
-    }
+.hero-wrap { text-align: center; padding: 1.6rem 0 0.8rem 0; }
+.hero-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(124, 94, 245, 0.1);
+    border: 1px solid rgba(124, 94, 245, 0.25);
+    border-radius: 999px; padding: 3px 12px;
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
+    color: #a78bfa; margin-bottom: 0.9rem;
+    box-shadow: 0 0 12px rgba(124, 94, 245, 0.2);
+}
+.hero-title {
+    font-size: 2.1rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1;
+    background: linear-gradient(135deg, #ffffff 25%, #c4b5fd 65%, #a78bfa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 0.65rem;
+}
+.hero-sub {
+    font-size: 0.9rem; color: #4b5563; line-height: 1.6; max-width: 38rem;
+    margin: 0 auto 0.5rem auto;
+}
+.hero-sub strong { color: #c4b5fd; }
+@media (max-width: 768px) {
+    .hero-title { font-size: 1.55rem; }
+    .hero-sub { font-size: 0.82rem; }
+}
 
-    /* 7. Bottom Chat Input (Floating Pill) */
-    [data-testid="stChatInput"] {
-        border-radius: 28px !important;
-        background: #1e1f24 !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45) !important;
-        transition: border-color 0.2s, box-shadow 0.2s !important;
-    }
-    [data-testid="stChatInput"]:focus-within {
-        border-color: #818cf8 !important;
-        box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.2) !important;
-    }
-    [data-testid="stChatInput"] textarea:disabled {
-        cursor: not-allowed !important;
-        opacity: 0.55 !important;
-    }
+.neo-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(124, 94, 245, 0.2), transparent);
+    margin: 0.65rem 0;
+}
 
-    /* 8. Hide Streamlit Chrome (Only deploy button and three dots menu) */
-    #MainMenu { visibility: hidden !important; display: none !important; }
-    footer, [data-testid="stFooter"] { visibility: hidden !important; display: none !important; }
-    .stDeployButton, .stAppDeployButton { display: none !important; }
-    .viewerBadge_container__1QSob,
-    [class*="viewerBadge"],
-    [data-testid="manage-app-button"],
-    #manage-app-button,
-    div[class*="ProfileButton"],
-    div[class*="floatingButton"],
-    [data-testid="stStatusWidget"] {
-        display: none !important;
-        visibility: hidden !important;
-    }
+.doc-pill {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.55rem 1.1rem;
+    background: #12121f;
+    border: 1px solid rgba(124, 94, 245, 0.15);
+    border-radius: 999px;
+    font-size: 0.82rem;
+    box-shadow: 3px 3px 8px rgba(0,0,0,0.4), -2px -2px 5px rgba(255,255,255,0.02);
+    margin-bottom: 0.9rem;
+}
+.doc-pill-left { display: flex; align-items: center; gap: 8px; }
+.doc-pill-right { color: #34d399; font-size: 0.75rem; font-weight: 600;
+                  text-shadow: 0 0 8px rgba(52,211,153,0.4); }
 
-    /* 9. Message Bubble Refinements */
-    [data-testid="stChatMessage"] {
-        padding: 0.85rem 1rem !important;
-        margin-bottom: 0.9rem !important;
-        border-radius: 14px !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+.sb-label {
+    font-size: 0.65rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    color: #374151; margin-bottom: 0.35rem;
+    padding-left: 0.1rem;
+}
+
+.hint-text {
+    text-align: center; font-size: 0.78rem; color: #374151;
+    padding: 0.6rem 0;
+}
+</style>
+"""
+
+st.markdown(NEO_CSS, unsafe_allow_html=True)
 
 api_key = get_api_key()
 
@@ -483,75 +464,89 @@ def load_sample_document(key: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Left Sidebar Drawer (Full Document & Session Management)
+# Left Sidebar — Neomorphic Panel
 # ---------------------------------------------------------------------------
 use_reranker = True
 with st.sidebar:
-    # App Logo and Title
+    # Brand
     st.markdown(
         """
-        <div style='display: flex; align-items: center; gap: 9px; margin-top: 0; padding-top: 0; margin-bottom: 0.5rem; padding-right: 2.2rem;'>
-            <div style='background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 1rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35); flex-shrink: 0;'>🎓</div>
+        <div style='display:flex;align-items:center;gap:10px;
+                    padding:0.1rem 0 0.6rem 0;padding-right:2.4rem;'>
+            <div style='width:34px;height:34px;border-radius:10px;
+                        background:linear-gradient(135deg,#5b3fd4,#7c5ef5);
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:1.1rem;flex-shrink:0;
+                        box-shadow:0 0 16px rgba(124,94,245,0.4),
+                                   4px 4px 10px rgba(0,0,0,0.5);'>🎓</div>
             <div>
-                <div style='font-weight: 700; font-size: 0.92rem; color: #f3f4f6; letter-spacing: -0.02em; line-height: 1.15;'>Academic AI</div>
-                <div style='font-size: 0.65rem; color: #a5b4fc; font-weight: 600; letter-spacing: 0.04em;'>GROUNDED RAG ASSISTANT</div>
+                <div style='font-weight:700;font-size:0.95rem;
+                            color:#ede9fe;letter-spacing:-0.02em;line-height:1.2;'>
+                    Academic AI</div>
+                <div style='font-size:0.63rem;color:#7c5ef5;
+                            font-weight:700;letter-spacing:0.08em;'>
+                    GROUNDED RAG</div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # ➕ New Chat Button
-    if st.button("➕ New Chat", use_container_width=True, type="primary"):
+    # New Chat
+    if st.button("＋  New Chat", use_container_width=True, type="primary"):
         st.session_state.messages = []
         st.session_state.pending_prompt = None
         st.session_state.current_prompt = None
         st.session_state.is_generating = False
         st.rerun()
 
-    st.markdown("<div style='height: 1px; background: rgba(255,255,255,0.08); margin: 0.6rem 0;'></div>", unsafe_allow_html=True)
+    st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
 
-    # Document Upload & Management Section
-    st.markdown("<div style='font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.4rem;'>Documents & Papers</div>", unsafe_allow_html=True)
+    # Documents
+    st.markdown("<div class='sb-label'>Documents & Papers</div>", unsafe_allow_html=True)
 
     if st.session_state.active_docs:
         doc_name = st.session_state.active_docs[0]
+        short_name = doc_name[:26] + ("…" if len(doc_name) > 26 else "")
         st.markdown(
             f"""
-            <div style='background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem;'>
-                <div style='font-size: 0.84rem; font-weight: 600; color: #f3f4f6; margin-bottom: 0.15rem; word-break: break-all;'>📄 {doc_name}</div>
-                <div style='display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: #9ca3af;'>
+            <div style='background:#12121f;border:1px solid rgba(124,94,245,0.18);
+                        border-radius:12px;padding:0.6rem 0.8rem;margin-bottom:0.5rem;
+                        box-shadow:4px 4px 10px rgba(0,0,0,0.5),-2px -2px 5px rgba(255,255,255,0.02);'>
+                <div style='font-size:0.82rem;font-weight:600;color:#e9d5ff;
+                            margin-bottom:0.2rem;word-break:break-all;'>📄 {short_name}</div>
+                <div style='display:flex;align-items:center;justify-content:space-between;
+                            font-size:0.7rem;color:#6b7280;'>
                     <span>{len(st.session_state.chunks)} passages</span>
-                    <span style='color: #34d399; font-weight: 600;'>● Active</span>
+                    <span style='color:#34d399;font-weight:600;
+                                 text-shadow:0 0 8px rgba(52,211,153,0.4);'>● Active</span>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-
-        with st.popover("📁 Upload / Switch PDF", use_container_width=True):
-            switch_files = st.file_uploader("Select PDF file", type=["pdf"], accept_multiple_files=True, key="sidebar_switch_pdf")
+        with st.popover("📁 Switch / Upload PDF", use_container_width=True):
+            switch_files = st.file_uploader(
+                "Select PDF", type=["pdf"], accept_multiple_files=True, key="sidebar_switch_pdf"
+            )
             if st.button("Index Paper", disabled=not switch_files, use_container_width=True, type="primary"):
                 if index_documents(switch_files, api_key):
                     st.rerun()
     else:
         st.markdown(
-            """
-            <div style='font-size: 0.8rem; color: #9ca3af; margin-bottom: 0.5rem;'>
-                Upload your research paper or try the built-in landmark paper:
-            </div>
-            """,
+            "<div style='font-size:0.78rem;color:#374151;margin-bottom:0.4rem;'>"
+            "Try the sample paper or upload your own PDF:</div>",
             unsafe_allow_html=True,
         )
-        if st.button("📄 Load Sample Research Paper", use_container_width=True):
+        if st.button("📄  Load Sample Paper", use_container_width=True):
             if not api_key:
-                st.error("Please configure API key first.")
+                st.error("Please configure your API key first.")
             else:
                 if load_sample_document(api_key):
                     st.rerun()
 
         sidebar_upload = st.file_uploader(
-            "Upload your PDF",
+            "Upload PDF",
             type=["pdf"],
             accept_multiple_files=True,
             key="sidebar_empty_upload",
@@ -562,28 +557,28 @@ with st.sidebar:
                 if index_documents(sidebar_upload, api_key):
                     st.rerun()
 
-    # Recent Inquiries (ChatGPT Sidebar History)
+    # Recent queries
     if st.session_state.recent_queries:
-        st.markdown("<div style='height: 1px; background: rgba(255,255,255,0.08); margin: 0.6rem 0;'></div>", unsafe_allow_html=True)
-        st.markdown("<div style='font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.4rem;'>Recent Inquiries</div>", unsafe_allow_html=True)
+        st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
+        st.markdown("<div class='sb-label'>Recent Chats</div>", unsafe_allow_html=True)
         for q in reversed(st.session_state.recent_queries[-5:]):
-            short_q = q[:28] + ("..." if len(q) > 28 else "")
-            if st.button(f"💬 {short_q}", key=f"hist_{hash(q)}", use_container_width=True):
+            short_q = q[:26] + ("…" if len(q) > 26 else "")
+            if st.button(f"💬  {short_q}", key=f"hist_{hash(q)}", use_container_width=True):
                 st.session_state.pending_prompt = q
                 st.rerun()
 
-    st.markdown("<div style='height: 1px; background: rgba(255,255,255,0.08); margin: 0.6rem 0;'></div>", unsafe_allow_html=True)
+    st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
 
     # Settings
-    with st.expander("⚙️ Retrieval Settings"):
+    with st.expander("⚙️  Settings"):
         use_reranker = st.toggle(
-            "Use reranker",
+            "Use Reranker",
             value=True,
-            help="Applies candidate reranking for higher precision. Uses sentence-transformers Cross-Encoder if available, otherwise lightweight fallback.",
+            help="Cross-Encoder reranking for higher precision. Falls back gracefully if unavailable.",
         )
-        engine_label = "Cross-Encoder (sentence-transformers)" if CROSS_ENCODER_AVAILABLE else "Lightweight Reranker Fallback"
-        st.caption(f"Active engine: `{engine_label}`")
-        if st.button("🗑️ Clear chat history", use_container_width=True):
+        engine_label = "Cross-Encoder" if CROSS_ENCODER_AVAILABLE else "Lightweight Fallback"
+        st.caption(f"Engine: `{engine_label}`")
+        if st.button("🗑  Clear chat", use_container_width=True):
             st.session_state.messages = []
             st.session_state.recent_queries = []
             st.session_state.pending_prompt = None
@@ -592,97 +587,110 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------------------------
-# API Key Gate
+# API Key Gate — Neomorphic
 # ---------------------------------------------------------------------------
 if not api_key:
     st.markdown(
         """
-        <div style='text-align: center; margin-top: 3.5rem; margin-bottom: 2rem;'>
-            <div style='font-size: 2.2rem; margin-bottom: 0.5rem;'>🎓</div>
-            <h1 class='hero-title'>Academic Assistant</h1>
-            <p class='hero-sub'>Connect your free Google Gemini API key to activate grounded RAG.</p>
+        <div style='text-align:center;padding:3rem 1rem 1.5rem 1rem;'>
+            <div style='width:60px;height:60px;border-radius:16px;
+                        background:linear-gradient(135deg,#5b3fd4,#7c5ef5);
+                        display:inline-flex;align-items:center;justify-content:center;
+                        font-size:1.8rem;margin-bottom:1.2rem;
+                        box-shadow:0 0 28px rgba(124,94,245,0.4),
+                                   8px 8px 20px rgba(0,0,0,0.6);'>🎓</div>
+            <h1 style='font-size:1.9rem;font-weight:800;letter-spacing:-0.04em;
+                        background:linear-gradient(135deg,#fff 30%,#c4b5fd 70%,#a78bfa);
+                        -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+                        margin-bottom:0.5rem;'>Academic AI</h1>
+            <p style='color:#374151;font-size:0.9rem;max-width:28rem;margin:0 auto 2rem auto;'>
+                Connect your free Gemini API key to activate grounded academic RAG
+                with claim-level page citations.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
     with st.form("api_key_form"):
-        key_input = st.text_input("Gemini API Key", type="password", placeholder="AIzaSy... or AQ...")
-        submitted = st.form_submit_button("Save and Continue", type="primary", use_container_width=True)
+        key_input = st.text_input(
+            "Gemini API Key", type="password", placeholder="Paste your AIzaSy… key here"
+        )
+        submitted = st.form_submit_button("Activate →", type="primary", use_container_width=True)
         if submitted and key_input.strip():
             save_api_key_to_env(key_input)
             st.rerun()
-
     st.markdown(
-        "<p style='text-align: center; font-size: 0.85rem; color: #9ca3af;'>"
-        "Need a key? Generate one 100% free at <a href='https://aistudio.google.com' target='_blank' style='color:#60a5fa;'>aistudio.google.com</a> (takes 1 minute, no card required)."
-        "</p>",
+        "<p style='text-align:center;font-size:0.82rem;color:#374151;margin-top:0.8rem;'>"
+        "Get a free key at "
+        "<a href='https://aistudio.google.com' target='_blank' style='color:#a78bfa;'>aistudio.google.com</a>"
+        " — takes 60 seconds, no card needed.</p>",
         unsafe_allow_html=True,
     )
     st.stop()
 
 
 # ---------------------------------------------------------------------------
-# Main Chat Area
+# Main Chat Area — Neomorphic
 # ---------------------------------------------------------------------------
 
-# Top Paper Pill when active
+# Active doc pill
 if st.session_state.active_docs:
     active_paper_name = st.session_state.active_docs[0]
+    short_active = active_paper_name[:42] + ("…" if len(active_paper_name) > 42 else "")
     st.markdown(
         f"""
-        <div style='display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 9999px; margin-bottom: 1.5rem; font-size: 0.82rem;'>
-            <span style='color: #d1d5db; display: flex; align-items: center; gap: 8px;'>
-                <span>📄</span> <strong>{active_paper_name}</strong>
-                <span style='color: #6b7280;'>•</span>
-                <span style='color: #9ca3af;'>{len(st.session_state.chunks)} passages indexed</span>
-            </span>
-            <span style='color: #34d399; font-size: 0.78rem; font-weight: 600;'>● Grounded Mode</span>
+        <div class='doc-pill'>
+            <div class='doc-pill-left'>
+                <span style='font-size:0.95rem;'>📄</span>
+                <span style='color:#e9d5ff;font-weight:600;font-size:0.82rem;'>{short_active}</span>
+                <span style='color:#374151;font-size:0.75rem;'>{len(st.session_state.chunks)} passages</span>
+            </div>
+            <div class='doc-pill-right'>⬡ Grounded Mode</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-# Attractive Showcase Empty State (What the application is about)
+# Hero empty-state showcase
 if not st.session_state.messages and not st.session_state.get("is_generating"):
     st.markdown(
         """
-        <div style='text-align: center; margin: 0; padding: 0 0 0.2rem 0;'>
-            <div class='hero-badge'>
-                <span>✨</span> NEXT-GENERATION SCIENTIFIC RAG
-            </div>
-            <h1 class='hero-title'>Grounded Academic Intelligence</h1>
+        <div class='hero-wrap'>
+            <div class='hero-badge'>✦ NEXT-GEN SCIENTIFIC RAG</div>
+            <h1 class='hero-title'>Grounded Academic<br>Intelligence</h1>
             <p class='hero-sub'>
-                A research-grade conversational AI assistant designed for scientific papers and textbooks with <strong>strict zero-hallucination guardrails</strong> and <strong>claim-level page citations</strong>.
+                Ask anything from your research papers with <strong>claim-level page citations</strong>,
+                <strong>table-aware retrieval</strong>, and <strong>zero-hallucination guardrails</strong>.
             </p>
         </div>
 
         <div class='feature-grid'>
-            <div class='feature-card'>
-                <div class='feature-icon'>⚡</div>
+            <div class='neo-card'>
+                <div class='neo-card-icon'>⚡</div>
                 <div>
-                    <div class='feature-heading'>Hybrid RRF Retrieval</div>
-                    <div class='feature-desc'>Combines high-dimensional semantic vectors with exact BM25 Okapi keywords.</div>
+                    <div class='neo-card-title'>Hybrid RRF Retrieval</div>
+                    <div class='neo-card-desc'>Dense semantic vectors fused with exact BM25 keyword matching via Reciprocal Rank Fusion.</div>
                 </div>
             </div>
-            <div class='feature-card'>
-                <div class='feature-icon'>📊</div>
+            <div class='neo-card'>
+                <div class='neo-card-icon'>📊</div>
                 <div>
-                    <div class='feature-heading'>Vector Table Extraction</div>
-                    <div class='feature-desc'>Extracts multi-column PDF tables page-by-page into searchable Markdown.</div>
+                    <div class='neo-card-title'>Table-Aware Indexing</div>
+                    <div class='neo-card-desc'>Extracts multi-column PDF tables into Markdown and makes them fully searchable.</div>
                 </div>
             </div>
-            <div class='feature-card'>
-                <div class='feature-icon'>📌</div>
+            <div class='neo-card'>
+                <div class='neo-card-icon'>📌</div>
                 <div>
-                    <div class='feature-heading'>Claim-Level Citations</div>
-                    <div class='feature-desc'>Every assertion is strictly verified with exact coordinates: <code>[Doc, Page]</code>.</div>
+                    <div class='neo-card-title'>Claim-Level Citations</div>
+                    <div class='neo-card-desc'>Every fact verified and cited: <code style='color:#a78bfa;background:rgba(124,94,245,0.12);padding:1px 4px;border-radius:4px;'>[Doc, Page N]</code></div>
                 </div>
             </div>
-            <div class='feature-card'>
-                <div class='feature-icon'>🛡️</div>
+            <div class='neo-card'>
+                <div class='neo-card-icon'>🛡️</div>
                 <div>
-                    <div class='feature-heading'>Anti-Hallucination Cutoff</div>
-                    <div class='feature-desc'>Cosine similarity cutoff (&lt; 0.38) ensures reliable abstention on unknowns.</div>
+                    <div class='neo-card-title'>Anti-Hallucination Cutoff</div>
+                    <div class='neo-card-desc'>Cosine similarity threshold (0.38) forces honest abstention on unknowns.</div>
                 </div>
             </div>
         </div>
@@ -692,11 +700,15 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
 
     if not st.session_state.chunks:
         st.markdown(
-            "<div style='text-align: center; font-size: 0.78rem; color: #64748b; margin: 0.35rem 0;'>👈 Open menu to load sample research paper or upload a PDF to begin</div>",
+            "<div class='hint-text'>☜ Open the sidebar to load a sample paper or upload your PDF</div>",
             unsafe_allow_html=True,
         )
     else:
-        st.markdown("<div style='font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 0.5rem;'>Try asking a research question:</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div style='font-size:0.75rem;font-weight:700;text-transform:uppercase;"
+            "letter-spacing:0.07em;color:#374151;margin:0.6rem 0 0.4rem 0;'>Try a question:</div>",
+            unsafe_allow_html=True,
+        )
         col_s1, col_s2 = st.columns(2)
         with col_s1:
             if st.button("📐 Mathematical formulation of attention", use_container_width=True):
@@ -733,15 +745,13 @@ for msg in st.session_state.messages:
 # ---------------------------------------------------------------------------
 is_busy = st.session_state.get("is_generating", False)
 
-# Catch pending suggestion click
 submitted_text = None
 if st.session_state.get("pending_prompt") and not is_busy:
     submitted_text = st.session_state.pending_prompt
     st.session_state.pending_prompt = None
 
-# Chat input bar: strictly disabled on client whenever is_busy is True
 typed_input = st.chat_input(
-    "Assistant is researching..." if is_busy else "Ask a question about your documents...",
+    "Assistant is researching…" if is_busy else "Ask a question about your documents…",
     disabled=is_busy,
 )
 
@@ -750,7 +760,6 @@ if typed_input:
         st.stop()
     submitted_text = typed_input
 
-# State transition: lock input immediately and trigger generation frame
 if submitted_text and not is_busy:
     st.session_state.messages.append({"role": "user", "content": submitted_text})
     if submitted_text not in st.session_state.recent_queries:
@@ -773,7 +782,7 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
 
         # Hybrid Retrieval
         if st.session_state.chunks:
-            with st.spinner("Searching documents & verifying citations..."):
+            with st.spinner("Searching documents & verifying citations…"):
                 q_vec = embed_single_query(prompt_to_answer, api_key)
                 top_k = 4
                 candidate_k = top_k * 2 if use_reranker else top_k
@@ -863,7 +872,7 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
     st.rerun()
 
 
-# Auto-scroll anchor, auto-expand drawer on desktop, & safe badge cleanup
+# Auto-scroll & sidebar auto-open
 st.html(
     """
     <div id="chat-bottom-anchor"></div>
@@ -871,23 +880,18 @@ st.html(
     (function() {
         function scrollDown() {
             var el = document.getElementById('chat-bottom-anchor');
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'end' });
-            }
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
         scrollDown();
 
-        // Helper to get parent Streamlit document
         function getParentDoc() {
             try {
-                if (window.parent && window.parent.document && window.parent.document !== document) {
+                if (window.parent && window.parent.document && window.parent.document !== document)
                     return window.parent.document;
-                }
             } catch(e) {}
             return document;
         }
 
-        // Auto-expand left drawer / sidebar if currently collapsed
         function ensureDrawerOpen() {
             var pDoc = getParentDoc();
             var sidebar = pDoc.querySelector('[data-testid="stSidebar"]');
@@ -897,77 +901,63 @@ st.html(
                                 pDoc.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
                                 pDoc.querySelector('button[aria-label="Open sidebar"]') ||
                                 pDoc.querySelector('[data-testid="collapsedControl"]');
-                if (expandBtn) {
-                    expandBtn.click();
-                }
+                if (expandBtn) expandBtn.click();
             }
         }
         setTimeout(ensureDrawerOpen, 100);
-        setTimeout(ensureDrawerOpen, 350);
-        setTimeout(ensureDrawerOpen, 800);
+        setTimeout(ensureDrawerOpen, 400);
+        setTimeout(ensureDrawerOpen, 900);
 
-        // Inject permanent high-visibility floating toggle button into parent window
         function injectDrawerButton() {
             var pDoc = getParentDoc();
-            if (pDoc.getElementById('custom-floating-drawer-toggle')) return;
+            if (pDoc.getElementById('neo-drawer-toggle')) return;
 
             var btn = pDoc.createElement('button');
-            btn.id = 'custom-floating-drawer-toggle';
-            btn.innerHTML = '<span style="font-size:1.1rem; line-height:1;">☰</span> <span style="font-weight:600; font-size:0.84rem; letter-spacing:0.02em;">Menu &amp; Papers</span>';
+            btn.id = 'neo-drawer-toggle';
+            btn.innerHTML = '<span style="font-size:1rem;line-height:1;">☰</span> <span style="font-weight:600;font-size:0.82rem;letter-spacing:0.02em;">Papers</span>';
             btn.style.cssText = [
-                'position: fixed !important',
-                'top: 10px !important',
-                'left: 14px !important',
-                'z-index: 9999999 !important',
-                'display: flex !important',
-                'align-items: center !important',
-                'gap: 8px !important',
-                'background: #1e1f2b !important',
-                'color: #f3f4f6 !important',
-                'border: 1px solid rgba(99, 102, 241, 0.45) !important',
-                'border-radius: 9999px !important',
-                'padding: 7px 16px !important',
-                'cursor: pointer !important',
-                'box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important',
-                'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important',
-                'transition: all 0.2s ease-in-out !important'
+                'position:fixed !important',
+                'top:10px !important',
+                'left:14px !important',
+                'z-index:9999999 !important',
+                'display:flex !important',
+                'align-items:center !important',
+                'gap:7px !important',
+                'background:#17172a !important',
+                'color:#c4b5fd !important',
+                'border:1px solid rgba(124,94,245,0.4) !important',
+                'border-radius:999px !important',
+                'padding:7px 16px !important',
+                'cursor:pointer !important',
+                'box-shadow:4px 4px 12px rgba(0,0,0,0.5),0 0 14px rgba(124,94,245,0.15) !important',
+                'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif !important',
+                'transition:all 0.2s ease !important'
             ].join(';');
 
             btn.onmouseover = function() {
-                btn.style.background = '#2e3044';
-                btn.style.borderColor = '#818cf8';
-                btn.style.transform = 'translateY(-1px)';
+                btn.style.borderColor = '#7c5ef5';
+                btn.style.boxShadow = '4px 4px 14px rgba(0,0,0,0.6),0 0 20px rgba(124,94,245,0.3)';
             };
             btn.onmouseout = function() {
-                btn.style.background = '#1e1f2b';
-                btn.style.borderColor = 'rgba(99, 102, 241, 0.45)';
-                btn.style.transform = 'none';
+                btn.style.borderColor = 'rgba(124,94,245,0.4)';
+                btn.style.boxShadow = '4px 4px 12px rgba(0,0,0,0.5),0 0 14px rgba(124,94,245,0.15)';
             };
 
             btn.onclick = function() {
                 var collapseBtn = pDoc.querySelector('[data-testid="stSidebarCollapseButton"] button') ||
-                                  pDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
                                   pDoc.querySelector('button[aria-label="Close sidebar"]');
                 var expandBtn = pDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
-                                pDoc.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
                                 pDoc.querySelector('button[aria-label="Open sidebar"]') ||
                                 pDoc.querySelector('[data-testid="collapsedControl"]');
-
                 var sidebar = pDoc.querySelector('[data-testid="stSidebar"]');
                 var isOpen = sidebar && sidebar.getAttribute('aria-expanded') === 'true' && sidebar.clientWidth > 50;
-
-                if (isOpen && collapseBtn) {
-                    collapseBtn.click();
-                } else if (expandBtn) {
-                    expandBtn.click();
-                } else if (collapseBtn) {
-                    collapseBtn.click();
-                }
+                if (isOpen && collapseBtn) collapseBtn.click();
+                else if (expandBtn) expandBtn.click();
+                else if (collapseBtn) collapseBtn.click();
             };
 
             pDoc.body.appendChild(btn);
 
-            // Hide toggle button when sidebar is already open
             function syncVisibility() {
                 var s = pDoc.querySelector('[data-testid="stSidebar"]');
                 var open = s && s.getAttribute('aria-expanded') === 'true' && s.clientWidth > 50;
@@ -980,47 +970,25 @@ st.html(
         setTimeout(injectDrawerButton, 500);
 
         function removeCloudBadges() {
-            var selectors = [
-                '#MainMenu',
-                'footer',
-                '[data-testid="stFooter"]',
-                '.stDeployButton',
-                '.stAppDeployButton',
-                '[data-testid="manage-app-button"]',
-                '#manage-app-button',
-                '[class*="viewerBadge"]',
-                '[class*="ViewerBadge"]',
-                '[class*="manageApp"]',
-                '[class*="ProfileButton"]',
-                '[class*="floatingButton"]',
-                '[class*="HostBadge"]'
-            ];
+            var sels = ['#MainMenu','footer','[data-testid="stFooter"]','.stDeployButton',
+                        '.stAppDeployButton','[data-testid="manage-app-button"]',
+                        '[class*="viewerBadge"]','[class*="ViewerBadge"]','[class*="manageApp"]',
+                        '[class*="ProfileButton"]','[class*="floatingButton"]','[class*="HostBadge"]'];
             var docs = [document];
-            try {
-                if (window.parent && window.parent.document && window.parent.document !== document) {
-                    docs.push(window.parent.document);
-                }
-            } catch(e) {}
-            try {
-                if (window.top && window.top.document && !docs.includes(window.top.document)) {
-                    docs.push(window.top.document);
-                }
-            } catch(e) {}
-
+            try { if (window.parent && window.parent.document !== document) docs.push(window.parent.document); } catch(e) {}
             docs.forEach(function(doc) {
-                selectors.forEach(function(sel) {
+                sels.forEach(function(sel) {
                     try {
-                        var elements = doc.querySelectorAll(sel);
-                        elements.forEach(function(el) {
-                            el.style.setProperty('display', 'none', 'important');
-                            el.style.setProperty('visibility', 'hidden', 'important');
+                        doc.querySelectorAll(sel).forEach(function(el) {
+                            el.style.setProperty('display','none','important');
+                            el.style.setProperty('visibility','hidden','important');
                         });
                     } catch(e) {}
                 });
             });
         }
         removeCloudBadges();
-        setInterval(removeCloudBadges, 1000);
+        setInterval(removeCloudBadges, 1200);
     })();
     </script>
     """

@@ -137,10 +137,10 @@ div.block-container,
 .stMain .block-container,
 section.stMain .block-container,
 .main .block-container {
-    max-width: 54rem !important;
+    max-width: 52rem !important;
     margin: 0 auto !important;
-    padding-top: 1.4rem !important;
-    padding-bottom: 7rem !important;
+    padding-top: 0.9rem !important;
+    padding-bottom: 6.5rem !important;
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
     background: transparent !important;
@@ -148,13 +148,13 @@ section.stMain .block-container,
 @media (max-width: 768px) {
     .stMainBlockContainer,
     [data-testid="stMainBlockContainer"],
-    div.block-container { padding: 0.8rem 0.8rem 7rem 0.8rem !important; }
+    div.block-container { padding: 0.7rem 0.8rem 6.5rem 0.8rem !important; }
 }
 
-/* Tight vertical rhythm */
+/* Tight vertical rhythm in main area */
 [data-testid="stVerticalBlock"],
 [data-testid="stVerticalBlockBorderWrapper"],
-.stElementContainer { gap: 0.6rem !important; }
+.stElementContainer { gap: 0.55rem !important; }
 
 /* 4. SIDEBAR */
 [data-testid="stSidebar"],
@@ -188,12 +188,16 @@ section[data-testid="stSidebar"] {
 
 [data-testid="stSidebarContent"],
 .stSidebarContent {
-    padding-top: 0.5rem !important;
-    padding-left: 0.75rem !important; padding-right: 0.75rem !important;
+    padding-top: 0.9rem !important;
+    padding-left: 1.15rem !important;
+    padding-right: 1.15rem !important;
+    padding-bottom: 1.2rem !important;
     margin-top: 0 !important;
 }
 [data-testid="stSidebarUserContent"] { padding-top: 0 !important; margin-top: 0 !important; }
-[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.4rem !important; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.95rem !important; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] { gap: 0.95rem !important; }
+[data-testid="stSidebar"] .stElementContainer { margin-bottom: 0.1rem !important; }
 
 /* Sidebar toggle when collapsed */
 [data-testid="stSidebarCollapsedControl"],
@@ -251,21 +255,29 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     box-shadow: 4px 4px 16px rgba(0,0,0,0.6), 0 0 28px rgba(124, 94, 245, 0.45) !important;
 }
 
-/* 6. CHAT INPUT — Neomorphic Inset */
+/* 6. CHAT INPUT — Neomorphic Inset + Clean Bottom Bar */
+[data-testid="stBottom"], .stBottom {
+    background: linear-gradient(180deg, rgba(14,14,20,0) 0%, #0e0e14 28%) !important;
+    padding-top: 0.75rem !important;
+}
+[data-testid="stBottom"] > div {
+    background: transparent !important;
+}
 [data-testid="stChatInput"] {
-    border-radius: 20px !important;
+    border-radius: 18px !important;
     background: #12121f !important;
-    border: 1px solid rgba(124, 94, 245, 0.2) !important;
-    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.5), inset -2px -2px 5px rgba(255,255,255,0.025) !important;
+    border: 1px solid rgba(124, 94, 245, 0.25) !important;
+    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.55), inset -2px -2px 5px rgba(255,255,255,0.025),
+                0 8px 24px rgba(0,0,0,0.55) !important;
     transition: border-color 0.25s, box-shadow 0.25s !important;
 }
 [data-testid="stChatInput"]:focus-within {
-    border-color: rgba(124, 94, 245, 0.5) !important;
-    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.5), inset -2px -2px 5px rgba(255,255,255,0.025),
-                0 0 20px rgba(124, 94, 245, 0.2) !important;
+    border-color: rgba(124, 94, 245, 0.6) !important;
+    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.55), inset -2px -2px 5px rgba(255,255,255,0.025),
+                0 0 22px rgba(124, 94, 245, 0.25) !important;
 }
 [data-testid="stChatInput"] textarea { color: #e5e7eb !important; }
-[data-testid="stChatInput"] textarea::placeholder { color: #374151 !important; }
+[data-testid="stChatInput"] textarea::placeholder { color: #64748b !important; }
 [data-testid="stChatInput"] textarea:disabled { cursor: not-allowed !important; opacity: 0.5 !important; }
 
 /* 7. CHAT MESSAGES */
@@ -273,22 +285,35 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border-radius: 16px !important;
     padding: 0.9rem 1.1rem !important;
     margin-bottom: 0.8rem !important;
-    border: 1px solid rgba(255,255,255,0.05) !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
     background: #12121f !important;
-    box-shadow: 4px 4px 12px rgba(0,0,0,0.4), -2px -2px 6px rgba(255,255,255,0.02) !important;
+    box-shadow: 4px 4px 12px rgba(0,0,0,0.45), -2px -2px 6px rgba(255,255,255,0.02) !important;
 }
 
-/* 8. FILE UPLOADER */
-[data-testid="stFileUploader"] { padding: 0 !important; margin-bottom: 0.4rem !important; }
+/* 8. FILE UPLOADER — Clean Neomorphic Dropzone */
+[data-testid="stFileUploader"] { padding: 0 !important; margin: 0 !important; }
 [data-testid="stFileUploader"] section {
     background: #12121f !important;
-    border: 1px dashed rgba(124, 94, 245, 0.25) !important;
-    border-radius: 10px !important;
-    padding: 0.5rem 0.75rem !important;
+    border: 1px dashed rgba(124, 94, 245, 0.3) !important;
+    border-radius: 12px !important;
+    padding: 0.65rem 0.75rem !important;
     min-height: unset !important;
-    box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4) !important;
+    box-shadow: inset 2px 2px 6px rgba(0,0,0,0.45) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.25rem !important;
 }
-[data-testid="stFileUploader"] section small { display: none !important; }
+[data-testid="stFileUploader"] section > div,
+[data-testid="stFileUploaderDropzoneInstructions"] {
+    text-align: center !important;
+}
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploaderDropzoneInstructions"] span:last-child {
+    font-size: 0.68rem !important;
+    color: #64748b !important;
+}
 
 /* 9. EXPANDER */
 [data-testid="stExpander"] {
@@ -310,92 +335,92 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 
 .neo-card {
     background: #12121f;
-    border: 1px solid rgba(124, 94, 245, 0.1);
-    border-radius: 16px;
-    padding: 1rem 1.1rem;
-    box-shadow: 6px 6px 14px rgba(0,0,0,0.5), -3px -3px 8px rgba(255,255,255,0.025);
-    display: flex; align-items: flex-start; gap: 12px;
+    border: 1px solid rgba(124, 94, 245, 0.14);
+    border-radius: 14px;
+    padding: 0.8rem 1rem;
+    box-shadow: 5px 5px 12px rgba(0,0,0,0.5), -2px -2px 6px rgba(255,255,255,0.025);
+    display: flex; align-items: flex-start; gap: 11px;
     transition: all 0.2s ease;
 }
 .neo-card:hover {
-    border-color: rgba(124, 94, 245, 0.3);
-    box-shadow: 6px 6px 18px rgba(0,0,0,0.6), -3px -3px 8px rgba(255,255,255,0.03),
-                0 0 20px rgba(124, 94, 245, 0.12);
+    border-color: rgba(124, 94, 245, 0.35);
+    box-shadow: 6px 6px 16px rgba(0,0,0,0.6), -2px -2px 6px rgba(255,255,255,0.03),
+                0 0 18px rgba(124, 94, 245, 0.14);
     transform: translateY(-2px);
 }
 .neo-card-icon {
-    font-size: 1.35rem; line-height: 1;
-    padding: 0.4rem;
-    background: rgba(124, 94, 245, 0.1);
+    font-size: 1.2rem; line-height: 1;
+    padding: 0.38rem;
+    background: rgba(124, 94, 245, 0.12);
     border-radius: 10px;
-    border: 1px solid rgba(124, 94, 245, 0.15);
+    border: 1px solid rgba(124, 94, 245, 0.2);
     flex-shrink: 0;
 }
-.neo-card-title { font-size: 0.88rem; font-weight: 650; color: #e9d5ff; margin-bottom: 0.2rem; }
-.neo-card-desc { font-size: 0.76rem; color: #6b7280; line-height: 1.4; }
+.neo-card-title { font-size: 0.86rem; font-weight: 650; color: #ede9fe; margin-bottom: 0.15rem; }
+.neo-card-desc { font-size: 0.75rem; color: #94a3b8; line-height: 1.35; }
 
 .feature-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;
-    margin: 0 0 1rem 0;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem;
+    margin: 0 0 0.75rem 0;
 }
 @media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } }
 
-.hero-wrap { text-align: center; padding: 1.6rem 0 0.8rem 0; }
+.hero-wrap { text-align: center; padding: 0.5rem 0 0.6rem 0; }
 .hero-badge {
     display: inline-flex; align-items: center; gap: 5px;
-    background: rgba(124, 94, 245, 0.1);
-    border: 1px solid rgba(124, 94, 245, 0.25);
+    background: rgba(124, 94, 245, 0.12);
+    border: 1px solid rgba(124, 94, 245, 0.28);
     border-radius: 999px; padding: 3px 12px;
-    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
-    color: #a78bfa; margin-bottom: 0.9rem;
+    font-size: 0.67rem; font-weight: 700; letter-spacing: 0.08em;
+    color: #c4b5fd; margin-bottom: 0.55rem;
     box-shadow: 0 0 12px rgba(124, 94, 245, 0.2);
 }
 .hero-title {
-    font-size: 2.1rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1;
+    font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.15;
     background: linear-gradient(135deg, #ffffff 25%, #c4b5fd 65%, #a78bfa 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.45rem;
 }
 .hero-sub {
-    font-size: 0.9rem; color: #4b5563; line-height: 1.6; max-width: 38rem;
-    margin: 0 auto 0.5rem auto;
+    font-size: 0.87rem; color: #94a3b8; line-height: 1.5; max-width: 38rem;
+    margin: 0 auto 0.25rem auto;
 }
-.hero-sub strong { color: #c4b5fd; }
+.hero-sub strong { color: #e2e8f0; }
 @media (max-width: 768px) {
-    .hero-title { font-size: 1.55rem; }
-    .hero-sub { font-size: 0.82rem; }
+    .hero-title { font-size: 1.45rem; }
+    .hero-sub { font-size: 0.8rem; }
 }
 
 .neo-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(124, 94, 245, 0.2), transparent);
-    margin: 0.65rem 0;
+    background: linear-gradient(90deg, transparent, rgba(124, 94, 245, 0.22), transparent);
+    margin: 0.35rem 0;
 }
 
 .doc-pill {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0.55rem 1.1rem;
+    padding: 0.5rem 1.05rem;
     background: #12121f;
-    border: 1px solid rgba(124, 94, 245, 0.15);
+    border: 1px solid rgba(124, 94, 245, 0.18);
     border-radius: 999px;
     font-size: 0.82rem;
     box-shadow: 3px 3px 8px rgba(0,0,0,0.4), -2px -2px 5px rgba(255,255,255,0.02);
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.65rem;
 }
 .doc-pill-left { display: flex; align-items: center; gap: 8px; }
 .doc-pill-right { color: #34d399; font-size: 0.75rem; font-weight: 600;
                   text-shadow: 0 0 8px rgba(52,211,153,0.4); }
 
 .sb-label {
-    font-size: 0.65rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.09em;
-    color: #374151; margin-bottom: 0.35rem;
+    font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: #94a3b8; margin-bottom: 0.15rem;
     padding-left: 0.1rem;
 }
 
 .hint-text {
-    text-align: center; font-size: 0.78rem; color: #374151;
-    padding: 0.6rem 0;
+    text-align: center; font-size: 0.8rem; color: #64748b;
+    padding: 0.35rem 0;
 }
 </style>
 """
@@ -472,7 +497,7 @@ with st.sidebar:
     st.markdown(
         """
         <div style='display:flex;align-items:center;gap:10px;
-                    padding:0.1rem 0 0.6rem 0;padding-right:2.4rem;'>
+                    padding:0.3rem 0 0.9rem 0;padding-right:2.4rem;'>
             <div style='width:34px;height:34px;border-radius:10px;
                         background:linear-gradient(135deg,#5b3fd4,#7c5ef5);
                         display:flex;align-items:center;justify-content:center;
@@ -503,20 +528,25 @@ with st.sidebar:
     st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
 
     # Documents
-    st.markdown("<div class='sb-label'>Documents & Papers</div>", unsafe_allow_html=True)
+    st.markdown(
+        "<div class='sb-label'>Documents & Papers</div>"
+        "<div style='font-size:0.78rem;color:#94a3b8;line-height:1.4;margin-top:0.2rem;'>"
+        "Load the sample paper or upload your own PDF:</div>",
+        unsafe_allow_html=True,
+    )
 
     if st.session_state.active_docs:
         doc_name = st.session_state.active_docs[0]
         short_name = doc_name[:26] + ("…" if len(doc_name) > 26 else "")
         st.markdown(
             f"""
-            <div style='background:#12121f;border:1px solid rgba(124,94,245,0.18);
-                        border-radius:12px;padding:0.6rem 0.8rem;margin-bottom:0.5rem;
+            <div style='background:#12121f;border:1px solid rgba(124,94,245,0.22);
+                        border-radius:12px;padding:0.7rem 0.85rem;
                         box-shadow:4px 4px 10px rgba(0,0,0,0.5),-2px -2px 5px rgba(255,255,255,0.02);'>
-                <div style='font-size:0.82rem;font-weight:600;color:#e9d5ff;
-                            margin-bottom:0.2rem;word-break:break-all;'>📄 {short_name}</div>
+                <div style='font-size:0.82rem;font-weight:600;color:#ede9fe;
+                            margin-bottom:0.25rem;word-break:break-all;'>📄 {short_name}</div>
                 <div style='display:flex;align-items:center;justify-content:space-between;
-                            font-size:0.7rem;color:#6b7280;'>
+                            font-size:0.72rem;color:#94a3b8;'>
                     <span>{len(st.session_state.chunks)} passages</span>
                     <span style='color:#34d399;font-weight:600;
                                  text-shadow:0 0 8px rgba(52,211,153,0.4);'>● Active</span>
@@ -533,11 +563,6 @@ with st.sidebar:
                 if index_documents(switch_files, api_key):
                     st.rerun()
     else:
-        st.markdown(
-            "<div style='font-size:0.78rem;color:#374151;margin-bottom:0.4rem;'>"
-            "Try the sample paper or upload your own PDF:</div>",
-            unsafe_allow_html=True,
-        )
         if st.button("📄  Load Sample Paper", use_container_width=True):
             if not api_key:
                 st.error("Please configure your API key first.")
@@ -657,7 +682,7 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
         """
         <div class='hero-wrap'>
             <div class='hero-badge'>✦ NEXT-GEN SCIENTIFIC RAG</div>
-            <h1 class='hero-title'>Grounded Academic<br>Intelligence</h1>
+            <h1 class='hero-title'>Grounded Academic Intelligence</h1>
             <p class='hero-sub'>
                 Ask anything from your research papers with <strong>claim-level page citations</strong>,
                 <strong>table-aware retrieval</strong>, and <strong>zero-hallucination guardrails</strong>.

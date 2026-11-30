@@ -873,41 +873,45 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             else:
                 retrieval_mode += " [Low Confidence]"
 
-        # Stream generation
-        try:
-            stream = generate_grounded_answer_stream(
-                query=prompt_to_answer,
-                retrieved_chunks=retrieved_triples,
-                api_key=api_key,
-                chat_history=st.session_state.messages[:-1],
-                active_docs=st.session_state.active_docs,
-            )
-            raw_answer = st.write_stream(stream)
-        except Exception:
-            raw_answer = generate_grounded_answer(
-                query=prompt_to_answer,
-                retrieved_chunks=retrieved_triples,
-                api_key=api_key,
-                chat_history=st.session_state.messages[:-1],
-                active_docs=st.session_state.active_docs,
-            )
-            st.markdown(raw_answer)
+        # Buffer streamed generation and verify claims BEFORE displaying any text
+        with st.spinner("Generating and verifying claims..."):
+            try:
+                stream = generate_grounded_answer_stream(
+                    query=prompt_to_answer,
+                    retrieved_chunks=retrieved_triples,
+                    api_key=api_key,
+                    chat_history=st.session_state.messages[:-1],
+                    active_docs=st.session_state.active_docs,
+                )
+                raw_answer = "".join(chunk for chunk in stream if isinstance(chunk, str)).strip()
+            except Exception:
+                raw_answer = generate_grounded_answer(
+                    query=prompt_to_answer,
+                    retrieved_chunks=retrieved_triples,
+                    api_key=api_key,
+                    chat_history=st.session_state.messages[:-1],
+                    active_docs=st.session_state.active_docs,
+                    verify_citations=False,
+                )
 
-        if not raw_answer or not isinstance(raw_answer, str):
-            raw_answer = IDONTKNOW
+            if not raw_answer or not isinstance(raw_answer, str):
+                raw_answer = IDONTKNOW
 
-        # Claim-level semantic citation verification & evidence extraction
-        final_answer = raw_answer
-        cit_stats: Dict[str, Any] = {}
-        if retrieved_triples and not raw_answer.startswith(IDONTKNOW):
-            verified_answer, is_grounded, cit_stats = verify_and_filter_citations(
-                raw_answer,
-                retrieved_triples,
-                st.session_state.active_docs,
-                api_key=api_key,
-                use_semantic=True,
-            )
-            final_answer = verified_answer
+            # Claim-level semantic citation verification & evidence extraction
+            final_answer = raw_answer
+            cit_stats: Dict[str, Any] = {}
+            if retrieved_triples and not raw_answer.startswith(IDONTKNOW):
+                verified_answer, is_grounded, cit_stats = verify_and_filter_citations(
+                    raw_answer,
+                    retrieved_triples,
+                    st.session_state.active_docs,
+                    api_key=api_key,
+                    use_semantic=True,
+                )
+                final_answer = verified_answer
+
+        # Display only the verified final answer
+        st.markdown(final_answer)
 
         is_valid_answer = not final_answer.startswith(IDONTKNOW)
         abstention_reason = (

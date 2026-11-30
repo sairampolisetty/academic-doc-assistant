@@ -1,0 +1,110 @@
+[
+  {
+    "id": "gold_sup_1",
+    "claim": "Scaled Cosine Attention achieved a BLEU score of 28.4 with a 1.18x speedup [Document: attention_mechanism_study.pdf, Page: 1].",
+    "doc": "attention_mechanism_study.pdf",
+    "page": 1,
+    "chunk_type": "table",
+    "evidence": "| Model | BLEU | Speedup | Complexity |\n| --- | --- | --- | --- |\n| Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+    "expected_label": "SUPPORTED"
+  },
+  {
+    "id": "gold_sup_2",
+    "claim": "Scaled Cosine Attention achieved 28.4, not 31.2 [Document: attention_mechanism_study.pdf, Page: 1].",
+    "doc": "attention_mechanism_study.pdf",
+    "page": 1,
+    "chunk_type": "table",
+    "evidence": "| Model | BLEU | Speedup | Complexity |\n| --- | --- | --- | --- |\n| Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+    "expected_label": "SUPPORTED"
+  },
+  {
+    "id": "gold_sup_3",
+    "claim": "DDPM reports an FID score of 3.17 on CIFAR-10 [Document: diffusion_generative_models.pdf, Page: 1].",
+    "doc": "diffusion_generative_models.pdf",
+    "page": 1,
+    "chunk_type": "text",
+    "evidence": "DDPM achieved an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.",
+    "expected_label": "SUPPORTED"
+  },
+  {
+    "id": "gold_part_1",
+    "claim": "Adam uses default beta_1 = 0.9 and is universally faster than every optimizer on all vision tasks [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "doc": "adam_optimizer_analysis.pdf",
+    "page": 1,
+    "chunk_type": "text",
+    "evidence": "Recommended defaults for Adam are alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.",
+    "expected_label": "PARTIALLY_SUPPORTED"
+  },
+  {
+    "id": "gold_part_2",
+    "claim": "ResNet-50 Bottleneck has a Top-1 error of 22.8% and was later adopted by every autonomous vehicle manufacturer [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "doc": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "chunk_type": "table",
+    "evidence": "| Model | Top-1 Error | FLOPs |\n| --- | --- | --- |\n| ResNet-50 Bottleneck | 22.8% | 4.1e9 |",
+    "expected_label": "PARTIALLY_SUPPORTED"
+  },
+  {
+    "id": "gold_part_3",
+    "claim": "BERT masks 15% of input tokens during pre-training and requires 128 TPUs for 30 days [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "doc": "bert_pretraining_nlp.pdf",
+    "page": 1,
+    "chunk_type": "text",
+    "evidence": "BERT masks 15% of input tokens at random in Masked Language Modeling (MLM).",
+    "expected_label": "PARTIALLY_SUPPORTED"
+  },
+  {
+    "id": "gold_contra_1",
+    "claim": "Scaled Cosine Attention achieved a BLEU score of 31.2 [Document: attention_mechanism_study.pdf, Page: 1].",
+    "doc": "attention_mechanism_study.pdf",
+    "page": 1,
+    "chunk_type": "table",
+    "evidence": "| Model | BLEU | Speedup | Complexity |\n| --- | --- | --- | --- |\n| Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+    "expected_label": "CONTRADICTED"
+  },
+  {
+    "id": "gold_contra_2",
+    "claim": "VGG-19 achieved a Top-1 Error of 21.4% [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "doc": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "chunk_type": "table",
+    "evidence": "| Model | Top-1 Error | FLOPs |\n| --- | --- | --- |\n| VGG-19 | 27.3% | 19.6e9 |\n| ResNet-152 | 21.4% | 11.3e9 |",
+    "expected_label": "CONTRADICTED"
+  },
+  {
+    "id": "gold_contra_3",
+    "claim": "Standard SGD reached 1% error in 8 epochs, whereas Adam required 35 epochs [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "doc": "adam_optimizer_analysis.pdf",
+    "page": 1,
+    "chunk_type": "table",
+    "evidence": "| Optimizer | Epochs to 1% Error | Memory |\n| --- | --- | --- |\n| Adam | 8 | 2*O(d) |\n| Standard SGD | 35 | O(1) |",
+    "expected_label": "CONTRADICTED"
+  },
+  {
+    "id": "gold_unsup_1",
+    "claim": "The attention study used label smoothing of 0.1 on WMT14 French-to-English [Document: attention_mechanism_study.pdf, Page: 1].",
+    "doc": "attention_mechanism_study.pdf",
+    "page": 1,
+    "chunk_type": "text",
+    "evidence": "Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+    "expected_label": "UNSUPPORTED"
+  },
+  {
+    "id": "gold_unsup_2",
+    "claim": "ResNet-110 achieved 93.5% Top-1 accuracy on CIFAR-100 with cosine annealing [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "doc": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "chunk_type": "text",
+    "evidence": "Identity shortcut connections perform identity mapping without introducing extra parameters.",
+    "expected_label": "UNSUPPORTED"
+  },
+  {
+    "id": "gold_unsup_3",
+    "claim": "The stock market rallied following Federal Reserve rate cuts [Document: diffusion_generative_models.pdf, Page: 1].",
+    "doc": "diffusion_generative_models.pdf",
+    "page": 1,
+    "chunk_type": "text",
+    "evidence": "The reverse denoising process is parameterized as a U-Net architecture with self-attention.",
+    "expected_label": "UNSUPPORTED"
+  }
+]

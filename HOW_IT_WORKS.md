@@ -76,9 +76,10 @@ The **Academic Document Assistant** uses an advanced multi-stage **Hybrid RAG (R
                             ▼
 ┌───────────────────────────────────────────────────┐
 │ Semantic Claim Verification & Evidence Extraction │
+│ • Gemini LLM-as-judge semantic checker + numeric/ │
+│   entity safety (buffered BEFORE UI display)      │
 │ • Classifies: SUPPORTED / PARTIAL / CONTRADICTED  │
-│ • Deterministic numeric, unit & table-row checks  │
-│ • Honest lexical_fallback when offline            │
+│ • Re-verifies PARTIAL rewrites; honest fallback   │
 │ • Extracts verbatim evidence & drops ungrounded   │
 └───────────────────────────────────────────────────┘
 ```
@@ -91,7 +92,7 @@ Our design is positioned alongside *"Multimodal Hybrid Retrieval-Augmented Gener
 
 | Dimension | Base Research Paper | Academic Document Assistant (This Project) |
 | :--- | :--- | :--- |
-| **Focus** | Local SLM inference & multimodal document understanding | Page-level citation verification, semantic claim support checking, abstention control, table-aware retrieval & reproducible low-cost academic deployment |
+| **Focus** | Local SLM inference & multimodal document understanding | Semantic claim-level citation verification with evidence display and abstention control, table-aware retrieval & low-cost academic deployment |
 | **Visual Elements** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM) | Text & Vector Table Extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) |
 | **Compute Requirements** | NVIDIA RTX 4060 Ti with 8 GB VRAM | 100% Free Streamlit Community Cloud (runs within 1GB RAM) |
 | **Reranking Strategy** | Heavy local transformer cross-encoder | Configurable reranker: `CrossEncoder` with fast in-memory token interaction fallback |

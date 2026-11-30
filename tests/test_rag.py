@@ -250,7 +250,7 @@ class TestRAGEngine(unittest.TestCase):
             )
         ]
         answer = "Adam uses alpha = 0.001 and is guaranteed to beat every optimizer on Earth [Document: adam.pdf, Page: 1]."
-        mock_sem = [
+        first_out = [
             {
                 "idx": 0,
                 "label": "PARTIALLY_SUPPORTED",
@@ -259,7 +259,16 @@ class TestRAGEngine(unittest.TestCase):
                 "supported_rewrite": "Adam uses alpha = 0.001 [Document: adam.pdf, Page: 1].",
             }
         ]
-        with patch("rag_engine._semantic_verify_batch_gemini", return_value=mock_sem):
+        second_out = [
+            {
+                "idx": 0,
+                "label": "SUPPORTED",
+                "confidence": 0.95,
+                "evidence_quote": "Adam uses default hyperparameters alpha = 0.001 and beta_1 = 0.9.",
+                "supported_rewrite": None,
+            }
+        ]
+        with patch("rag_engine._semantic_verify_batch_gemini", side_effect=[first_out, second_out]):
             verified_text, is_valid, metrics = verify_and_filter_citations(
                 answer, retrieved, ["adam.pdf"], api_key="dummy-key", use_semantic=True
             )
@@ -339,6 +348,150 @@ class TestRAGEngine(unittest.TestCase):
         self.assertEqual(res["cited_page_validity"], 1.0)
         self.assertEqual(res["claim_support_accuracy"], 0.0)
         self.assertEqual(res["contradiction_rate"], 1.0)
+
+    def test_app_buffers_stream_before_display(self):
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root_dir, "app.py"), "r", encoding="utf-8") as f:
+            app_src = f.read()
+        self.assertNotIn("st.write_stream", app_src)
+        idx_verify = app_src.find("verify_and_filter_citations(")
+        idx_display = app_src.find("st.markdown(final_answer)")
+        self.assertGreater(idx_verify, 0)
+        self.assertGreater(idx_display, idx_verify)
+
+    def test_partially_supported_rewrite_fails_recheck_and_is_removed(self):
+        retrieved = [
+            (
+                "Adam uses default hyperparameters alpha = 0.001 and beta_1 = 0.9.",
+                {"doc": "adam.pdf", "page": 1, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        answer = "Adam uses alpha = 0.001 and converges faster than every optimizer [Document: adam.pdf, Page: 1]."
+        first_out = [
+            {
+                "idx": 0,
+                "label": "PARTIALLY_SUPPORTED",
+                "confidence": 0.7,
+                "evidence_quote": "Adam uses default hyperparameters alpha = 0.001 and beta_1 = 0.9.",
+                "supported_rewrite": "Adam uses alpha = 0.001 and converges faster [Document: adam.pdf, Page: 1].",
+            }
+        ]
+        # Second pass catches the remaining unsupported 'converges faster' detail
+        second_out = [
+            {
+                "idx": 0,
+                "label": "UNSUPPORTED",
+                "confidence": 0.3,
+                "evidence_quote": "Adam uses default hyperparameters alpha = 0.001 and beta_1 = 0.9.",
+                "supported_rewrite": None,
+            }
+        ]
+        with patch("rag_engine._semantic_verify_batch_gemini", side_effect=[first_out, second_out]):
+            verified_text, is_valid, _ = verify_and_filter_citations(
+                answer, retrieved, ["adam.pdf"], api_key="dummy-key", use_semantic=True
+            )
+        self.assertFalse(is_valid)
+        self.assertEqual(verified_text, IDONTKNOW)
+
+    def test_uncited_claim_high_overlap_wrong_meaning_not_autocited(self):
+        retrieved = [
+            (
+                "Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+                {"doc": "study.pdf", "page": 1, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        # High lexical overlap ('Scaled', 'Cosine', 'Attention', 'convergence', 'speed', '18.4%', 'ImageNet-1K')
+        # but wrong meaning / uncited
+        answer = "Scaled Cosine Attention harms convergence speed by 18.4% on ImageNet-1K."
+        mock_sem = [
+            {
+                "idx": 0,
+                "label": "CONTRADICTED",
+                "confidence": 0.95,
+                "evidence_quote": "Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+                "supported_rewrite": None,
+            }
+        ]
+        with patch("rag_engine._semantic_verify_batch_gemini", return_value=mock_sem):
+            verified_text, is_valid, metrics = verify_and_filter_citations(
+                answer, retrieved, ["study.pdf"], api_key="dummy-key", use_semantic=True
+            )
+        self.assertFalse(is_valid)
+        self.assertEqual(verified_text, IDONTKNOW)
+        self.assertEqual(metrics["support_counts"]["CONTRADICTED"], 1)
+
+    def test_numeric_false_option_handling(self):
+        attn_ret = [
+            (
+                "In Table 1, Scaled Cosine Attention achieved a BLEU score of 28.4.",
+                {"doc": "attention_mechanism_study.pdf", "page": 1, "chunk_type": "table"},
+                0.92,
+            )
+        ]
+        # 1. Rejected false option should stay supported
+        good_neg = "Scaled Cosine Attention achieved 28.4, not 31.2 [Document: attention_mechanism_study.pdf, Page: 1]."
+        v1, ok1, _ = verify_and_filter_citations(
+            good_neg, attn_ret, ["attention_mechanism_study.pdf"], use_semantic=False
+        )
+        self.assertTrue(ok1)
+        self.assertIn("28.4", v1)
+
+        # 2. Positively asserting wrong number should be contradicted/removed
+        bad_pos = "Scaled Cosine Attention achieved 31.2 [Document: attention_mechanism_study.pdf, Page: 1]."
+        v2, ok2, m2 = verify_and_filter_citations(
+            bad_pos, attn_ret, ["attention_mechanism_study.pdf"], use_semantic=False
+        )
+        self.assertFalse(ok2)
+        self.assertEqual(v2, IDONTKNOW)
+        self.assertGreater(m2["contradiction_rate"], 0.0)
+
+        # 3. DDPM false option check
+        ddpm_ret = [
+            (
+                "DDPM achieved a state-of-the-art FID score of 3.17 on CIFAR-10.",
+                {"doc": "diffusion_generative_models.pdf", "page": 1, "chunk_type": "text"},
+                0.91,
+            )
+        ]
+        good_ddpm = "DDPM reports an FID score of 3.17, not 5.17 [Document: diffusion_generative_models.pdf, Page: 1]."
+        v3, ok3, _ = verify_and_filter_citations(
+            good_ddpm, ddpm_ret, ["diffusion_generative_models.pdf"], use_semantic=False
+        )
+        self.assertTrue(ok3)
+        self.assertIn("3.17", v3)
+
+    def test_partial_semantic_batch_reports_mixed_fallback_mode(self):
+        retrieved = [
+            (
+                "Scaled Cosine Attention achieved 28.4 BLEU. Adam uses beta_1 = 0.9.",
+                {"doc": "study.pdf", "page": 1, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        answer = (
+            "Scaled Cosine Attention achieved 28.4 BLEU [Document: study.pdf, Page: 1]. "
+            "Adam uses beta_1 = 0.9 [Document: study.pdf, Page: 1]."
+        )
+        # Semantic output returns verdict ONLY for idx 0, missing idx 1
+        partial_sem = [
+            {
+                "idx": 0,
+                "label": "SUPPORTED",
+                "confidence": 0.96,
+                "evidence_quote": "Scaled Cosine Attention achieved 28.4 BLEU.",
+                "supported_rewrite": None,
+            }
+        ]
+        with patch("rag_engine._semantic_verify_batch_gemini", return_value=partial_sem):
+            verified_text, is_valid, metrics = verify_and_filter_citations(
+                answer, retrieved, ["study.pdf"], api_key="dummy-key", use_semantic=True
+            )
+        self.assertTrue(is_valid)
+        self.assertEqual(metrics["verification_mode"], "semantic_gemini_with_lexical_fallback")
+        self.assertEqual(metrics["per_claim_modes"][0], "semantic_gemini")
+        self.assertEqual(metrics["per_claim_modes"][1], "lexical_fallback")
 
 
 if __name__ == "__main__":

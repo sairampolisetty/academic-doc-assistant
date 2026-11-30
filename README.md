@@ -1,6 +1,6 @@
 # 🎓 Academic Document Assistant (Hybrid RAG)
 
-> **Next-Generation Academic RAG Chatbot:** Page-level citation verification, semantic claim support checking, abstention control, table-aware retrieval, and reproducible low-cost academic deployment. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
+> **Next-Generation Academic RAG Chatbot:** Semantic claim-level citation verification with evidence display and abstention control, table-aware retrieval, and reproducible low-cost academic deployment. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red.svg)](https://streamlit.io/)
@@ -21,8 +21,8 @@ Most student RAG projects use naive character splitting and basic single-prompt 
    * Accurately catches both abstract concepts and exact technical tokens, formulas, and acronyms.
 
 2. **Optional Cross-Encoder Reranking:**
-   * Re-evaluates top RRF candidates with deep token-level cross-interaction (`cross-encoder/ms-marco-MiniLM-L6-v2` or fast localized cross-scorer).
-   * Elevates the most relevant table or paragraph directly to Rank 1.
+   * Re-evaluates top RRF candidates with `cross-encoder/ms-marco-MiniLM-L6-v2` (when `sentence-transformers` is installed) or `Lightweight Reranker Fallback`.
+   * On our small 5-paper corpus, reranking improves claim support and faithfulness, while Hybrid RRF alone achieves better retrieval ranking (MRR / Precision@1).
    * Toggleable in real time via the UI settings sidebar.
 
 3. **PDF Table Extraction to Searchable Markdown:**
@@ -31,8 +31,9 @@ Most student RAG projects use naive character splitting and basic single-prompt 
    * Makes tabular numerical benchmarks, BLEU scores, and speedups directly searchable alongside text.
 
 4. **Semantic Claim-Level Citation Verification & Evidence Display:**
-   * Every factual claim is paired with its `[Document: filename, Page: N]` citation and verified against the cited retrieved chunks using semantic claim verification (with an explicit `lexical_fallback` when offline/unavailable) plus deterministic numeric, unit, comparison-direction, and table-row entity checks.
-   * Each claim is classified as `SUPPORTED`, `PARTIALLY_SUPPORTED` (safely reduced to only supported details), `CONTRADICTED`, or `UNSUPPORTED`.
+   * The verifier uses Gemini as an LLM-as-judge semantic checker plus deterministic numeric/entity safety checks. It improves auditability but is not a replacement for human review.
+   * Streamed answers are buffered and verified *before* display so unverified raw text is never shown to the user.
+   * Each claim is classified as `SUPPORTED`, `PARTIALLY_SUPPORTED` (rewritten and re-verified semantically before keeping), `CONTRADICTED`, or `UNSUPPORTED`, with `lexical_fallback` labeled honestly when semantic verification is unavailable.
    * Extracted verbatim evidence sentences or Markdown table rows are displayed in a collapsible **Claim Evidence** panel in the UI.
    * If no supported claims remain, the system abstains with:
      > *"I don't know — that information is not in the uploaded documents."*
@@ -67,7 +68,7 @@ This project stands out in **citation auditability and low-cost student deployme
 | **Hosting Cost** | Local GPU workstation cost | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
 
 ### 🔍 Honest Limitations
-* **Human Review Still Required:** Semantic claim verification and numeric/entity checks improve citation auditability, but they are not a replacement for human review.
+* **Human Review Still Required:** The verifier uses Gemini as an LLM-as-judge semantic checker plus deterministic numeric/entity safety checks. It improves auditability but is not a replacement for human review.
 * **No Raw Diagram Computer Vision:** While tables are extracted into structured Markdown text and figure captions are tagged (`chunk_type="figure_caption"`), raw raster diagrams (flowcharts, architecture plots) are not yet visually processed by a vision model.
 * **API Dependency:** Relies on Google Gemini free-tier API for embeddings, generation, and semantic claim verification (falling back to `lexical_fallback` when unavailable) rather than fully offline local SLM weights.
 * **Evaluation Scope:** Multi-document evaluation suite across 5 domain papers (56 questions), evaluating factual, table, conversational, citation, abstention, adversarial, numeric-trap, and table-trap tasks.

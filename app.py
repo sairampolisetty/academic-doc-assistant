@@ -103,16 +103,19 @@ html, body, [class*="css"] {
     color: #d1d5db !important;
 }
 
-/* 1. Kill Streamlit chrome completely */
+/* 1. Transparent Streamlit Header (0 layout space, preserves native expand button) */
 header[data-testid="stHeader"],
 .stAppHeader,
 [data-testid="stHeader"],
 [data-testid="stToolbar"] {
-    display: none !important;
-    height: 0 !important; min-height: 0 !important;
-    padding: 0 !important; margin: 0 !important;
-    visibility: hidden !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+    height: auto !important;
 }
+[data-testid="stToolbarActions"],
+[data-testid="stMainMenu"],
 #MainMenu, footer, [data-testid="stFooter"],
 .stDeployButton, .stAppDeployButton,
 [class*="viewerBadge"], [data-testid="manage-app-button"],
@@ -199,25 +202,35 @@ section[data-testid="stSidebar"] {
 [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] { gap: 0.95rem !important; }
 [data-testid="stSidebar"] .stElementContainer { margin-bottom: 0.1rem !important; }
 
-/* Sidebar toggle when collapsed */
+/* Sidebar toggle when collapsed (Streamlit 1.67 uses stExpandSidebarButton) */
+[data-testid="stExpandSidebarButton"],
 [data-testid="stSidebarCollapsedControl"],
 [data-testid="collapsedControl"] {
     display: flex !important; visibility: visible !important;
-    position: fixed !important; top: 0.65rem !important; left: 0.65rem !important;
+    pointer-events: auto !important;
+    position: fixed !important; top: 0.75rem !important; left: 0.75rem !important;
     z-index: 999999 !important;
     background: #17172a !important;
-    border: 1px solid rgba(124, 94, 245, 0.35) !important;
-    border-radius: 10px !important; padding: 6px 10px !important;
-    box-shadow: 4px 4px 10px #0a0a10, -2px -2px 6px rgba(255,255,255,0.03) !important;
+    border: 1px solid rgba(124, 94, 245, 0.4) !important;
+    border-radius: 10px !important; padding: 6px 8px !important;
+    box-shadow: 4px 4px 12px rgba(0,0,0,0.6), -2px -2px 6px rgba(255,255,255,0.03),
+                0 0 14px rgba(124, 94, 245, 0.18) !important;
     transition: all 0.2s ease !important;
+    cursor: pointer !important;
 }
+[data-testid="stExpandSidebarButton"]:hover,
 [data-testid="stSidebarCollapsedControl"]:hover,
 [data-testid="collapsedControl"]:hover {
+    background: #1f1f38 !important;
     border-color: #7c5ef5 !important;
-    box-shadow: 0 0 14px rgba(124, 94, 245, 0.4), 4px 4px 10px #0a0a10 !important;
+    box-shadow: 0 0 18px rgba(124, 94, 245, 0.45), 4px 4px 12px rgba(0,0,0,0.6) !important;
 }
+[data-testid="stExpandSidebarButton"] svg,
 [data-testid="stSidebarCollapsedControl"] svg,
-[data-testid="collapsedControl"] svg { fill: #a78bfa !important; }
+[data-testid="collapsedControl"] svg {
+    fill: #c4b5fd !important;
+    color: #c4b5fd !important;
+}
 
 /* 5. BUTTONS — Neomorphic Raised */
 div[data-testid="stButton"] button {
@@ -897,7 +910,7 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
     st.rerun()
 
 
-# Auto-scroll & sidebar auto-open
+# Auto-scroll & clean cloud badges
 st.html(
     """
     <div id="chat-bottom-anchor"></div>
@@ -909,91 +922,6 @@ st.html(
         }
         scrollDown();
 
-        function getParentDoc() {
-            try {
-                if (window.parent && window.parent.document && window.parent.document !== document)
-                    return window.parent.document;
-            } catch(e) {}
-            return document;
-        }
-
-        function ensureDrawerOpen() {
-            var pDoc = getParentDoc();
-            var sidebar = pDoc.querySelector('[data-testid="stSidebar"]');
-            var isCollapsed = !sidebar || sidebar.getAttribute('aria-expanded') === 'false' || sidebar.clientWidth < 50;
-            if (isCollapsed) {
-                var expandBtn = pDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
-                                pDoc.querySelector('[data-testid="stSidebarCollapsedControl"]') ||
-                                pDoc.querySelector('button[aria-label="Open sidebar"]') ||
-                                pDoc.querySelector('[data-testid="collapsedControl"]');
-                if (expandBtn) expandBtn.click();
-            }
-        }
-        setTimeout(ensureDrawerOpen, 100);
-        setTimeout(ensureDrawerOpen, 400);
-        setTimeout(ensureDrawerOpen, 900);
-
-        function injectDrawerButton() {
-            var pDoc = getParentDoc();
-            if (pDoc.getElementById('neo-drawer-toggle')) return;
-
-            var btn = pDoc.createElement('button');
-            btn.id = 'neo-drawer-toggle';
-            btn.innerHTML = '<span style="font-size:1rem;line-height:1;">☰</span> <span style="font-weight:600;font-size:0.82rem;letter-spacing:0.02em;">Papers</span>';
-            btn.style.cssText = [
-                'position:fixed !important',
-                'top:10px !important',
-                'left:14px !important',
-                'z-index:9999999 !important',
-                'display:flex !important',
-                'align-items:center !important',
-                'gap:7px !important',
-                'background:#17172a !important',
-                'color:#c4b5fd !important',
-                'border:1px solid rgba(124,94,245,0.4) !important',
-                'border-radius:999px !important',
-                'padding:7px 16px !important',
-                'cursor:pointer !important',
-                'box-shadow:4px 4px 12px rgba(0,0,0,0.5),0 0 14px rgba(124,94,245,0.15) !important',
-                'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif !important',
-                'transition:all 0.2s ease !important'
-            ].join(';');
-
-            btn.onmouseover = function() {
-                btn.style.borderColor = '#7c5ef5';
-                btn.style.boxShadow = '4px 4px 14px rgba(0,0,0,0.6),0 0 20px rgba(124,94,245,0.3)';
-            };
-            btn.onmouseout = function() {
-                btn.style.borderColor = 'rgba(124,94,245,0.4)';
-                btn.style.boxShadow = '4px 4px 12px rgba(0,0,0,0.5),0 0 14px rgba(124,94,245,0.15)';
-            };
-
-            btn.onclick = function() {
-                var collapseBtn = pDoc.querySelector('[data-testid="stSidebarCollapseButton"] button') ||
-                                  pDoc.querySelector('button[aria-label="Close sidebar"]');
-                var expandBtn = pDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
-                                pDoc.querySelector('button[aria-label="Open sidebar"]') ||
-                                pDoc.querySelector('[data-testid="collapsedControl"]');
-                var sidebar = pDoc.querySelector('[data-testid="stSidebar"]');
-                var isOpen = sidebar && sidebar.getAttribute('aria-expanded') === 'true' && sidebar.clientWidth > 50;
-                if (isOpen && collapseBtn) collapseBtn.click();
-                else if (expandBtn) expandBtn.click();
-                else if (collapseBtn) collapseBtn.click();
-            };
-
-            pDoc.body.appendChild(btn);
-
-            function syncVisibility() {
-                var s = pDoc.querySelector('[data-testid="stSidebar"]');
-                var open = s && s.getAttribute('aria-expanded') === 'true' && s.clientWidth > 50;
-                btn.style.setProperty('display', open ? 'none' : 'flex', 'important');
-            }
-            syncVisibility();
-            setInterval(syncVisibility, 250);
-        }
-        setTimeout(injectDrawerButton, 100);
-        setTimeout(injectDrawerButton, 500);
-
         function removeCloudBadges() {
             var sels = ['#MainMenu','footer','[data-testid="stFooter"]','.stDeployButton',
                         '.stAppDeployButton','[data-testid="manage-app-button"]',
@@ -1002,6 +930,8 @@ st.html(
             var docs = [document];
             try { if (window.parent && window.parent.document !== document) docs.push(window.parent.document); } catch(e) {}
             docs.forEach(function(doc) {
+                var oldBtn = doc.getElementById('neo-drawer-toggle');
+                if (oldBtn) oldBtn.remove();
                 sels.forEach(function(sel) {
                     try {
                         doc.querySelectorAll(sel).forEach(function(el) {

@@ -203,6 +203,143 @@ class TestRAGEngine(unittest.TestCase):
             0.0,
         )
 
+    def test_contradicted_numeric_claim_removed(self):
+        retrieved = [
+            (
+                "Scaled Cosine Attention achieved a BLEU score of 28.4 on WMT 2014.",
+                {"doc": "study.pdf", "page": 1, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        # Claim alters 28.4 -> 31.2
+        answer = "Scaled Cosine Attention achieved a BLEU score of 31.2 on WMT 2014 [Document: study.pdf, Page: 1]."
+        verified_text, is_valid, metrics = verify_and_filter_citations(
+            answer, retrieved, ["study.pdf"], use_semantic=False
+        )
+        self.assertFalse(is_valid)
+        self.assertEqual(verified_text, IDONTKNOW)
+        self.assertGreater(metrics["contradiction_rate"], 0.0)
+
+    def test_unsupported_claim_removed_while_supported_stays(self):
+        retrieved = [
+            (
+                "ResNet-50 Bottleneck has a Top-1 error of 22.8% and requires 4.1 x 10^9 FLOPs.",
+                {"doc": "resnet.pdf", "page": 1, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        answer = (
+            "ResNet-50 Bottleneck has a Top-1 error of 22.8% [Document: resnet.pdf, Page: 1]. "
+            "It was also trained on quantum TPU pods in 2029 [Document: resnet.pdf, Page: 1]."
+        )
+        verified_text, is_valid, metrics = verify_and_filter_citations(
+            answer, retrieved, ["resnet.pdf"], use_semantic=False
+        )
+        self.assertTrue(is_valid)
+        self.assertIn("22.8%", verified_text)
+        self.assertNotIn("quantum TPU", verified_text)
+        self.assertEqual(len(metrics["evidences"]), 1)
+        self.assertEqual(metrics["evidences"][0]["support_label"], "SUPPORTED")
+
+    def test_partially_supported_claim_reduced_safely(self):
+        retrieved = [
+            (
+                "Adam uses default hyperparameters alpha = 0.001 and beta_1 = 0.9.",
+                {"doc": "adam.pdf", "page": 1, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        answer = "Adam uses alpha = 0.001 and is guaranteed to beat every optimizer on Earth [Document: adam.pdf, Page: 1]."
+        mock_sem = [
+            {
+                "idx": 0,
+                "label": "PARTIALLY_SUPPORTED",
+                "confidence": 0.72,
+                "evidence_quote": "Adam uses default hyperparameters alpha = 0.001 and beta_1 = 0.9.",
+                "supported_rewrite": "Adam uses alpha = 0.001 [Document: adam.pdf, Page: 1].",
+            }
+        ]
+        with patch("rag_engine._semantic_verify_batch_gemini", return_value=mock_sem):
+            verified_text, is_valid, metrics = verify_and_filter_citations(
+                answer, retrieved, ["adam.pdf"], api_key="dummy-key", use_semantic=True
+            )
+        self.assertTrue(is_valid)
+        self.assertIn("alpha = 0.001", verified_text)
+        self.assertNotIn("every optimizer on Earth", verified_text)
+        self.assertEqual(metrics["verification_mode"], "semantic_gemini")
+        self.assertEqual(metrics["support_counts"]["PARTIALLY_SUPPORTED"], 1)
+
+    def test_table_row_evidence_extraction_and_table_trap(self):
+        table_md = (
+            "| Model | Top-1 Error | FLOPs |\n"
+            "| --- | --- | --- |\n"
+            "| VGG-19 | 27.3% | 19.6e9 |\n"
+            "| ResNet-152 | 21.4% | 11.3e9 |"
+        )
+        retrieved = [(table_md, {"doc": "resnet.pdf", "page": 1, "chunk_type": "table"}, 0.92)]
+
+        # Valid table claim
+        good_ans = "ResNet-152 achieved a Top-1 Error of 21.4% [Document: resnet.pdf, Page: 1]."
+        verified_good, is_valid_good, metrics_good = verify_and_filter_citations(
+            good_ans, retrieved, ["resnet.pdf"], use_semantic=False
+        )
+        self.assertTrue(is_valid_good)
+        self.assertEqual(metrics_good["evidences"][0]["chunk_type"], "table")
+        self.assertIn("ResNet-152", metrics_good["evidences"][0]["evidence_text"])
+        self.assertIn("21.4%", metrics_good["evidences"][0]["evidence_text"])
+
+        # Table trap: swaps VGG-19 with ResNet-152's 21.4% value
+        trap_ans = "VGG-19 achieved a Top-1 Error of 21.4% [Document: resnet.pdf, Page: 1]."
+        verified_trap, is_valid_trap, metrics_trap = verify_and_filter_citations(
+            trap_ans, retrieved, ["resnet.pdf"], use_semantic=False
+        )
+        self.assertFalse(is_valid_trap)
+        self.assertEqual(verified_trap, IDONTKNOW)
+        self.assertGreater(metrics_trap["contradiction_rate"], 0.0)
+
+    def test_abstention_when_all_claims_unsupported(self):
+        retrieved = [
+            (
+                "DDPM uses a U-Net architecture for reverse denoising.",
+                {"doc": "ddpm.pdf", "page": 1, "chunk_type": "text"},
+                0.85,
+            )
+        ]
+        answer = "The stock market closed higher on Friday due to tech earnings [Document: ddpm.pdf, Page: 1]."
+        verified_text, is_valid, metrics = verify_and_filter_citations(
+            answer, retrieved, ["ddpm.pdf"], use_semantic=False
+        )
+        self.assertFalse(is_valid)
+        self.assertEqual(verified_text, IDONTKNOW)
+        self.assertTrue(metrics.get("abstained"))
+        self.assertIn("No supported evidence", metrics.get("abstention_reason", ""))
+
+    def test_lexical_fallback_label_when_semantic_unavailable(self):
+        retrieved = [
+            (
+                "Layer Normalization was introduced by Ba et al. in 2016.",
+                {"doc": "study.pdf", "page": 2, "chunk_type": "text"},
+                0.9,
+            )
+        ]
+        answer = "Layer Normalization was introduced by Ba et al. in 2016 [Document: study.pdf, Page: 2]."
+        # Without API key, semantic verification is unavailable -> lexical_fallback
+        verified_text, is_valid, metrics = verify_and_filter_citations(
+            answer, retrieved, ["study.pdf"], api_key=None, use_semantic=True
+        )
+        self.assertTrue(is_valid)
+        self.assertEqual(metrics["verification_mode"], "lexical_fallback")
+
+    def test_semantic_citation_quality_evaluator(self):
+        metas = [{"doc": "paper.pdf", "page": 1}]
+        chunks = ["DDPM achieved an FID score of 3.17 on CIFAR-10."]
+        trap = "DDPM achieved an FID score of 5.17 on CIFAR-10 [Document: paper.pdf, Page: 1]."
+        res = evaluate.evaluate_semantic_citation_quality(trap, metas, chunks, use_semantic=False)
+        self.assertEqual(res["citation_format_compliance"], 1.0)
+        self.assertEqual(res["cited_page_validity"], 1.0)
+        self.assertEqual(res["claim_support_accuracy"], 0.0)
+        self.assertEqual(res["contradiction_rate"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

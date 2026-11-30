@@ -1,19 +1,19 @@
 # 📊 Academic Document Assistant - Empirical Benchmark Report
 
-**Execution Timestamp:** `2026-11-29 16:50:07 UTC`  
+**Execution Timestamp:** `2026-11-30 13:09:40 UTC`  
 **Corpus Size:** 5 research documents (33 chunks)  
 **Documents Evaluated:** adam_optimizer_analysis.pdf, attention_mechanism_study.pdf, bert_pretraining_nlp.pdf, diffusion_generative_models.pdf, resnet_vision_architecture.pdf  
-**Queries Evaluated:** 50 questions across Factual, Table, Conversational, Citation, and Abstention tasks.  
+**Queries Evaluated:** 56 questions across Factual, Table, Conversational, Citation, and Abstention tasks.  
 **API Execution Mode:** Live Gemini API  
 
 ## 1. Comparative Performance Matrix
 
-| Retrieval Mode | Recall@5 | MRR | Precision@1 | Citation Format | Cited Page Validity | Claim Support | Faithfulness | Relevance | Abstention | Avg Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Dense Only** | 100.0% | 0.944 | 90.0% | 100.0% | 100.0% | 81.5% | 94.4% | 66.9% | 100.0% | 2.977s |
-| **BM25 Only** | 100.0% | 0.901 | 85.0% | 100.0% | 100.0% | 80.4% | 96.2% | 73.7% | 100.0% | 2.375s |
-| **Hybrid RRF** | 100.0% | 0.958 | 92.5% | 100.0% | 100.0% | 78.8% | 92.5% | 63.5% | 100.0% | 2.578s |
-| **Hybrid RRF + Reranker** | 97.5% | 0.890 | 82.5% | 100.0% | 100.0% | 86.2% | 100.0% | 71.7% | 100.0% | 2.670s |
+| Retrieval Mode | Recall@5 | MRR | Precision@1 | Citation Format | Page Validity | Claim Support | Contradiction | Unsupported | Faithfulness | Relevance | Abstention | Avg Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Dense Only** | 100.0% | 0.949 | 90.9% | 100.0% | 100.0% | 75.4% | 21.6% | 3.0% | 93.2% | 55.5% | 100.0% | 7.624s |
+| **BM25 Only** | 100.0% | 0.910 | 86.4% | 100.0% | 100.0% | 75.2% | 21.6% | 3.2% | 95.5% | 56.5% | 100.0% | 7.461s |
+| **Hybrid RRF** | 100.0% | 0.962 | 93.2% | 100.0% | 100.0% | 74.2% | 21.2% | 4.6% | 94.3% | 54.6% | 100.0% | 6.686s |
+| **Hybrid RRF + Reranker** | 97.7% | 0.900 | 84.1% | 100.0% | 100.0% | 84.5% | 13.6% | 1.9% | 96.6% | 66.6% | 100.0% | 6.679s |
 
 ---
 

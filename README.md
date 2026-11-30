@@ -1,6 +1,6 @@
 # 🎓 Academic Document Assistant (Hybrid RAG)
 
-> **Next-Generation Academic RAG Chatbot:** Page-level citation verification, abstention control, table-aware retrieval and reproducible low-cost academic deployment. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
+> **Next-Generation Academic RAG Chatbot:** Page-level citation verification, semantic claim support checking, abstention control, table-aware retrieval, and reproducible low-cost academic deployment. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red.svg)](https://streamlit.io/)
@@ -30,14 +30,16 @@ Most student RAG projects use naive character splitting and basic single-prompt 
    * Converts structured data into clean GitHub-Flavored Markdown (`chunk_type="table"`).
    * Makes tabular numerical benchmarks, BLEU scores, and speedups directly searchable alongside text.
 
-4. **Claim-Level Citation Verification & Anti-Hallucination Cutoff:**
-   * Every factual statement is strictly verified and labeled: `[Document: filename, Page: N]`.
-   * Unverified statements are stripped. If no claims are grounded, the system abstains:
+4. **Semantic Claim-Level Citation Verification & Evidence Display:**
+   * Every factual claim is paired with its `[Document: filename, Page: N]` citation and verified against the cited retrieved chunks using semantic claim verification (with an explicit `lexical_fallback` when offline/unavailable) plus deterministic numeric, unit, comparison-direction, and table-row entity checks.
+   * Each claim is classified as `SUPPORTED`, `PARTIALLY_SUPPORTED` (safely reduced to only supported details), `CONTRADICTED`, or `UNSUPPORTED`.
+   * Extracted verbatim evidence sentences or Markdown table rows are displayed in a collapsible **Claim Evidence** panel in the UI.
+   * If no supported claims remain, the system abstains with:
      > *"I don't know — that information is not in the uploaded documents."*
 
 5. **Built-in Reproducible Benchmark Suite (`evaluate.py`):**
    * Automatically benchmarks 4 modes: **Dense Only**, **BM25 Only**, **Hybrid RRF**, and **Hybrid RRF + Reranker**.
-   * Measures **Recall@5**, **MRR**, **Precision@1**, **Faithfulness**, **Answer Relevance**, **Citation Accuracy**, and **Abstention Accuracy**.
+   * Measures **Recall@5**, **MRR**, **Precision@1**, **Citation Format Compliance**, **Cited Page Validity**, **Claim Support Accuracy**, **Contradiction Rate**, **Unsupported Claim Rate**, **Faithfulness** *(lexical claim support, not RAGAS)*, **Answer Relevance**, and **Abstention Accuracy** across 56 queries (including adversarial, numeric trap, and table trap questions).
 
 6. **Academic Utility Suite:**
    * **LaTeX Math Rendering:** Displays formulas cleanly ($E = mc^2$ and block equations).
@@ -49,11 +51,11 @@ Most student RAG projects use naive character splitting and basic single-prompt 
 
 ## ⚖️ Comparison: Base Paper vs. This Project
 
-This project is positioned alongside the research paper *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*, but engineered specifically for accessible, auditable, and student-friendly academic deployment:
+This project stands out in **citation auditability and low-cost student deployment**, while the base paper (*"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*) is stronger in **multimodal figure understanding and local SLM privacy**:
 
 | Dimension | Base Research Paper | Academic Document Assistant (This Project) |
 | :--- | :--- | :--- |
-| **Primary Strength** | Multimodal figure understanding, local SLM privacy & benchmark evaluation | Page-level citation verification, abstention control, table-aware retrieval & zero-cost web deployment |
+| **Primary Strength** | Multimodal figure understanding, local SLM privacy & benchmark evaluation | Page-level citation verification, semantic claim support checking, abstention control, table-aware retrieval & zero-cost web deployment |
 | **Multimodal / Vision** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM footprint) for scientific figures & charts | Layout-aware text + vector table extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) *(No raw diagram vision yet)* |
 | **LLM Inference** | Local open-source Small Language Models (SLMs) | Google Gemini 2.0 Flash (high-speed free-tier API) |
 | **Hardware Used** | Local NVIDIA RTX 4060 Ti with 8 GB VRAM | Runs smoothly on standard CPU / 100% Free Streamlit Cloud (1 GB RAM) |
@@ -65,9 +67,10 @@ This project is positioned alongside the research paper *"Multimodal Hybrid Retr
 | **Hosting Cost** | Local GPU workstation cost | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
 
 ### 🔍 Honest Limitations
+* **Human Review Still Required:** Semantic claim verification and numeric/entity checks improve citation auditability, but they are not a replacement for human review.
 * **No Raw Diagram Computer Vision:** While tables are extracted into structured Markdown text and figure captions are tagged (`chunk_type="figure_caption"`), raw raster diagrams (flowcharts, architecture plots) are not yet visually processed by a vision model.
-* **API Dependency:** Relies on Google Gemini free-tier API for embeddings and generation rather than fully offline local SLM weights.
-* **Evaluation Scope:** Multi-document evaluation suite across 5 domain papers (50 questions), evaluating factual, table, conversational, citation, and abstention tasks.
+* **API Dependency:** Relies on Google Gemini free-tier API for embeddings, generation, and semantic claim verification (falling back to `lexical_fallback` when unavailable) rather than fully offline local SLM weights.
+* **Evaluation Scope:** Multi-document evaluation suite across 5 domain papers (56 questions), evaluating factual, table, conversational, citation, abstention, adversarial, numeric-trap, and table-trap tasks.
 
 ---
 

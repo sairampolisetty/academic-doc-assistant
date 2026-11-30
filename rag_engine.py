@@ -691,26 +691,317 @@ def rerank_candidates(
 
 
 # ---------------------------------------------------------------------------
-# 6. Claim-Level Citation Checking & Verification
+# 6. Semantic Claim-Level Citation Checking, Numeric Safety & Evidence
 # ---------------------------------------------------------------------------
 CITATION_PATTERN = re.compile(
     r"\[(?:Document|Doc):\s*([^,\]]+),\s*Page:\s*(\d+)\]", re.IGNORECASE
 )
+
+CLAIM_SUPPORTED = "SUPPORTED"
+CLAIM_PARTIALLY_SUPPORTED = "PARTIALLY_SUPPORTED"
+CLAIM_CONTRADICTED = "CONTRADICTED"
+CLAIM_UNSUPPORTED = "UNSUPPORTED"
+
+_STOPWORDS = {
+    "document", "page", "table", "figure", "from", "with", "that", "this",
+    "these", "those", "which", "where", "when", "what", "have", "has", "had",
+    "were", "was", "are", "been", "being", "their", "there", "about", "into",
+    "than", "then", "also", "such", "only", "more", "most", "using", "used",
+}
+
+_ANTONYM_PAIRS = [
+    ("higher", "lower"),
+    ("faster", "slower"),
+    ("more", "less"),
+    ("larger", "smaller"),
+    ("greater", "smaller"),
+    ("increases", "decreases"),
+    ("increase", "decrease"),
+    ("improved", "degraded"),
+    ("outperforms", "underperforms"),
+    ("better", "worse"),
+]
+
+
+def split_into_claims(answer: str) -> List[str]:
+    """Splits a generated answer into individual factual sentences/claims."""
+    if not answer:
+        return []
+    claims: List[str] = []
+    # Split lines first so bullet points and paragraphs stay separated
+    for line in answer.strip().splitlines():
+        line_clean = line.strip()
+        if not line_clean:
+            continue
+        # Strip leading markdown bullet/number markers only for splitting, keep clean text
+        sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"\'\[])", line_clean)
+        for s in sents:
+            s_c = s.strip()
+            if s_c:
+                claims.append(s_c)
+    return claims
+
+
+def extract_numbers(text: str) -> List[str]:
+    """Extracts numeric values (ints, floats, percentages, scientific notation) excluding citations."""
+    clean = CITATION_PATTERN.sub("", text)
+    # Treat hyphens in identifiers like ResNet-152, Top-1, CIFAR-10 as separators, not minus signs
+    clean = re.sub(r"(?<=[A-Za-z])-(?=\d)", " ", clean)
+    raw = re.findall(r"(?<![A-Za-z_])[-+]?\d+(?:,\d{3})*(?:\.\d+)?(?:e[-+]?\d+)?%?", clean, re.IGNORECASE)
+    normalized = []
+    for n in raw:
+        val = n.replace(",", "").rstrip("%").lower()
+        # Normalize 28.0 -> 28 if integer-like, keep decimals like 28.4
+        if "." in val and val.replace(".", "", 1).replace("-", "", 1).isdigit():
+            val = val.rstrip("0").rstrip(".") if val.endswith("0") else val
+        normalized.append(val)
+    return normalized
+
+
+def extract_evidence_candidates(chunk_text: str, chunk_meta: Dict[str, Any]) -> List[Tuple[str, Dict[str, Any]]]:
+    """
+    Extracts candidate evidence units (sentences or Markdown table rows) verbatim from a retrieved chunk.
+    """
+    candidates: List[Tuple[str, Dict[str, Any]]] = []
+    c_type = chunk_meta.get("chunk_type", "text")
+    lines = [ln.strip() for ln in chunk_text.splitlines() if ln.strip()]
+
+    # Check for Markdown table rows
+    table_header: Optional[str] = None
+    non_table_lines: List[str] = []
+    for ln in lines:
+        if ln.startswith("|") and ln.endswith("|"):
+            # Skip markdown separator row | --- | --- |
+            if re.match(r"^\|\s*[-:|\s]+\|$", ln):
+                continue
+            if table_header is None:
+                table_header = ln
+                candidates.append((ln, {**chunk_meta, "chunk_type": "table"}))
+            else:
+                row_ev = f"{table_header} -> {ln}" if table_header else ln
+                candidates.append((row_ev, {**chunk_meta, "chunk_type": "table"}))
+        else:
+            non_table_lines.append(ln)
+
+    if non_table_lines:
+        joined = " ".join(non_table_lines)
+        for sent in re.split(r"(?<=[.!?])\s+", joined):
+            s_c = sent.strip()
+            if s_c:
+                candidates.append((s_c, {**chunk_meta, "chunk_type": c_type}))
+
+    if not candidates and chunk_text.strip():
+        candidates.append((chunk_text.strip(), chunk_meta))
+    return candidates
+
+
+def select_best_evidence(
+    claim_text: str,
+    matched_chunks: List[Tuple[str, Dict[str, Any]]],
+) -> Tuple[str, Dict[str, Any], float]:
+    """
+    Selects the closest verbatim evidence sentence or Markdown table row from matched chunks.
+    Returns (evidence_text, evidence_meta, overlap_score).
+    """
+    clean_claim = CITATION_PATTERN.sub("", claim_text).strip()
+    claim_nums = set(extract_numbers(clean_claim))
+    claim_words = {
+        w.lower()
+        for w in re.findall(r"\b[A-Za-z0-9_\-]+\b", clean_claim)
+        if len(w) > 2 and w.lower() not in _STOPWORDS
+    }
+
+    best_ev = ""
+    best_meta: Dict[str, Any] = matched_chunks[0][1] if matched_chunks else {}
+    best_score = -1.0
+
+    for chunk_text, chunk_meta in matched_chunks:
+        for cand_text, cand_meta in extract_evidence_candidates(chunk_text, chunk_meta):
+            cand_lower = cand_text.lower()
+            cand_words = {
+                w.lower()
+                for w in re.findall(r"\b[A-Za-z0-9_\-]+\b", cand_text)
+                if len(w) > 2 and w.lower() not in _STOPWORDS
+            }
+            cand_nums = set(extract_numbers(cand_text))
+
+            word_overlap = (len(claim_words & cand_words) / max(1, len(claim_words))) if claim_words else 0.0
+            num_bonus = (0.4 * (len(claim_nums & cand_nums) / max(1, len(claim_nums)))) if claim_nums else 0.0
+            score = word_overlap + num_bonus
+
+            if score > best_score:
+                best_score = score
+                best_ev = cand_text
+                best_meta = cand_meta
+
+    return best_ev, best_meta, round(min(1.0, max(0.0, best_score)), 3)
+
+
+def check_numeric_and_entity_safety(
+    claim_text: str,
+    matched_chunks: List[Tuple[str, Dict[str, Any]]],
+    best_evidence: str,
+) -> Optional[Tuple[str, str]]:
+    """
+    Deterministic safety guardrail for numbers, units, comparison direction, and table row entities.
+    Returns None if no violation is detected, or (label, reason) if CONTRADICTED or UNSUPPORTED.
+    """
+    clean_claim = CITATION_PATTERN.sub("", claim_text).strip()
+    claim_lower = clean_claim.lower()
+    combined_chunk = " ".join(c[0] for c in matched_chunks)
+    chunk_nums = set(extract_numbers(combined_chunk))
+    claim_nums = extract_numbers(clean_claim)
+
+    # 1. Every number in the claim must appear in the cited chunk(s)
+    missing_nums = [n for n in claim_nums if n not in chunk_nums]
+    if missing_nums:
+        # Check if chunk discusses numbers for similar metric/entity -> CONTRADICTED vs UNSUPPORTED
+        if chunk_nums:
+            return (
+                CLAIM_CONTRADICTED,
+                f"Numeric mismatch: {missing_nums} not found in cited evidence (evidence has {sorted(chunk_nums)[:5]}).",
+            )
+        return (
+            CLAIM_UNSUPPORTED,
+            f"Unsupported numeric value(s): {missing_nums} absent from cited evidence.",
+        )
+
+    # 2. Table-row cross-attribution check:
+    # If cited chunk has a Markdown table and best_evidence is a table row, ensure claim doesn't
+    # mix an entity from Row A with a number from Row B.
+    for chunk_text, chunk_meta in matched_chunks:
+        table_rows = [
+            ln.strip()
+            for ln in chunk_text.splitlines()
+            if ln.strip().startswith("|") and not re.match(r"^\|\s*[-:|\s]+\|$", ln.strip())
+        ]
+        if len(table_rows) >= 3 and claim_nums:
+            header_nums = set(extract_numbers(table_rows[0]))
+            data_rows = table_rows[1:]  # skip header
+            # Extract first-column entity labels per row
+            row_entities: List[Tuple[str, set]] = []
+            for r in data_rows:
+                cells = [c.strip() for c in r.strip("|").split("|")]
+                if cells and len(cells[0]) >= 2:
+                    ent = cells[0].lower()
+                    row_nums = set(extract_numbers(r))
+                    row_entities.append((ent, row_nums))
+
+            mentioned_entities = [ent for ent, _ in row_entities if ent in claim_lower]
+            if mentioned_entities:
+                # Check if at least one mentioned entity's row (+ header) contains ALL claim_nums
+                aligned = any(
+                    all(cn in (r_nums | header_nums) for cn in claim_nums)
+                    for ent, r_nums in row_entities
+                    if ent in mentioned_entities
+                )
+                if not aligned:
+                    return (
+                        CLAIM_CONTRADICTED,
+                        f"Table row mismatch: entity {mentioned_entities} does not match values {claim_nums} in the same row.",
+                    )
+
+    # 3. Comparison direction & negation flip check against best_evidence
+    ev_lower = best_evidence.lower()
+    for pos, neg in _ANTONYM_PAIRS:
+        if (re.search(rf"\b{pos}\b", claim_lower) and re.search(rf"\b{neg}\b", ev_lower)) or (
+            re.search(rf"\b{neg}\b", claim_lower) and re.search(rf"\b{pos}\b", ev_lower)
+        ):
+            return (
+                CLAIM_CONTRADICTED,
+                f"Comparison direction contradiction between claim and evidence ({pos} vs {neg}).",
+            )
+
+    claim_neg = bool(re.search(r"\b(not|never|no|neither|cannot|can't|doesn't|didn't|isnt|isn't)\b", claim_lower))
+    ev_neg = bool(re.search(r"\b(not|never|no|neither|cannot|can't|doesn't|didn't|isnt|isn't)\b", ev_lower))
+    if claim_neg != ev_neg and best_evidence:
+        # Only flag negation flip when core content words overlap substantially
+        c_words = {w for w in re.findall(r"\b[a-z]{4,}\b", claim_lower) if w not in _STOPWORDS}
+        e_words = {w for w in re.findall(r"\b[a-z]{4,}\b", ev_lower) if w not in _STOPWORDS}
+        if c_words and (len(c_words & e_words) / len(c_words)) >= 0.4:
+            return (
+                CLAIM_CONTRADICTED,
+                "Negation polarity mismatch between claim and cited evidence.",
+            )
+
+    return None
+
+
+def _semantic_verify_batch_gemini(
+    claims_with_context: List[Dict[str, Any]],
+    api_key: str,
+) -> Optional[List[Dict[str, Any]]]:
+    """
+    Uses Gemini as a semantic NLI claim verifier over (claim, cited_chunk) pairs.
+    Returns structured verdicts per claim or None if the API call fails.
+    """
+    if not api_key or not claims_with_context:
+        return None
+    import json as _json
+
+    items_block = []
+    for item in claims_with_context:
+        items_block.append(
+            f"ITEM {item['idx']}:\n"
+            f"CLAIM: {item['claim']}\n"
+            f"EVIDENCE_CONTEXT:\n{item['context'][:1800]}"
+        )
+
+    prompt = (
+        "You are a strict scientific claim verification judge.\n"
+        "For each ITEM, classify whether the CLAIM is supported by its EVIDENCE_CONTEXT ONLY.\n"
+        "Labels:\n"
+        "- SUPPORTED: Every factual detail, number, entity, and comparison in CLAIM is directly supported by EVIDENCE_CONTEXT.\n"
+        "- PARTIALLY_SUPPORTED: Part of the CLAIM is supported, but it adds extra unsupported details. Provide 'supported_rewrite' keeping ONLY the supported portion (with the original [Document: ..., Page: N] tag).\n"
+        "- CONTRADICTED: The CLAIM conflicts with numbers, entities, negation, or direction in EVIDENCE_CONTEXT.\n"
+        "- UNSUPPORTED: The CLAIM is not backed by EVIDENCE_CONTEXT.\n\n"
+        "Return ONLY valid JSON array of objects with keys: "
+        "idx (int), label (str), confidence (float 0..1), evidence_quote (exact substring from EVIDENCE_CONTEXT), supported_rewrite (str or null).\n\n"
+        + "\n---\n".join(items_block)
+    )
+
+    try:
+        chat_model, _ = resolve_models(api_key)
+        client = get_client(api_key, timeout_ms=15_000)
+        resp = client.models.generate_content(model=chat_model, contents=prompt)
+        if not resp or not resp.text:
+            return None
+        raw = resp.text.strip()
+        # Strip markdown code fences if present
+        raw = re.sub(r"^```(?:json)?\s*", "", raw)
+        raw = re.sub(r"\s*```$", "", raw)
+        parsed = _json.loads(raw)
+        if isinstance(parsed, list):
+            return parsed
+    except Exception:
+        return None
+    return None
 
 
 def verify_and_filter_citations(
     answer: str,
     retrieved_chunks: List[Tuple[str, Dict[str, Any], float]],
     active_docs: Optional[List[str]] = None,
+    api_key: Optional[str] = None,
+    use_semantic: bool = True,
 ) -> Tuple[str, bool, Dict[str, Any]]:
     """
-    Validates claim-level citations in the generated answer.
-    Checks:
-    1. Every factual sentence contains a citation in format [Document: <filename>, Page: <N>].
-    2. The cited document and page exist in the retrieved context.
-    3. The content of the sentence is lexically or semantically grounded in that chunk.
-    If a sentence is unsupported, it is removed or filtered. If the entire answer is unsupported, returns IDONTKNOW.
+    Validates claim-level citations in the generated answer using semantic verification
+    (with deterministic numeric/entity safety and honest lexical fallback when semantic
+    verification is unavailable).
+
+    Classifies each factual claim as:
+      SUPPORTED, PARTIALLY_SUPPORTED, CONTRADICTED, UNSUPPORTED.
+    Extracts exact supporting evidence sentences or Markdown table rows from retrieved chunks.
+    Returns (verified_text, is_grounded, stats_dict).
     """
+    empty_counts = {
+        CLAIM_SUPPORTED: 0,
+        CLAIM_PARTIALLY_SUPPORTED: 0,
+        CLAIM_CONTRADICTED: 0,
+        CLAIM_UNSUPPORTED: 0,
+    }
+
     if not answer or answer.strip().startswith(IDONTKNOW):
         return (
             IDONTKNOW,
@@ -721,10 +1012,16 @@ def verify_and_filter_citations(
                 "supported_sentences": 0,
                 "citation_accuracy": 1.0,
                 "abstained": True,
+                "abstention_reason": "No supported evidence found in the uploaded documents.",
+                "verification_mode": "none",
+                "evidences": [],
+                "support_counts": empty_counts,
+                "contradiction_rate": 0.0,
+                "unsupported_claim_rate": 0.0,
             },
         )
 
-    # Allow purely conversational responses (greetings, acknowledgments, identity) without citations
+    # Allow purely conversational responses without citations
     conversational_check = detect_conversational_intent(answer, active_docs)
     if conversational_check or any(
         answer.strip().lower().startswith(p)
@@ -739,6 +1036,11 @@ def verify_and_filter_citations(
                 "supported_sentences": 1,
                 "citation_accuracy": 1.0,
                 "is_conversational": True,
+                "verification_mode": "conversational",
+                "evidences": [],
+                "support_counts": {**empty_counts, CLAIM_SUPPORTED: 1},
+                "contradiction_rate": 0.0,
+                "unsupported_claim_rate": 0.0,
             },
         )
 
@@ -752,93 +1054,243 @@ def verify_and_filter_citations(
                 "supported_sentences": 0,
                 "citation_accuracy": 0.0,
                 "abstained": True,
+                "abstention_reason": "No supported evidence found in the uploaded documents.",
+                "verification_mode": "none",
+                "evidences": [],
+                "support_counts": empty_counts,
+                "contradiction_rate": 0.0,
+                "unsupported_claim_rate": 0.0,
             },
         )
 
-    # Build lookup of valid retrieved (doc, page) -> chunk_texts
-    valid_chunks_map: Dict[Tuple[str, int], List[str]] = {}
+    # Build lookup of valid retrieved (doc, page) -> list of (chunk_text, chunk_meta)
+    valid_chunks_map: Dict[Tuple[str, int], List[Tuple[str, Dict[str, Any]]]] = {}
     for text, meta, _ in retrieved_chunks:
-        key = (meta["doc"].lower().strip(), int(meta["page"]))
-        valid_chunks_map.setdefault(key, []).append(text)
+        key = (os.path.basename(meta["doc"]).lower().strip(), int(meta["page"]))
+        valid_chunks_map.setdefault(key, []).append((text, meta))
 
-    # Split into candidate sentences
-    raw_sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"\'\[])", answer.strip())
+    raw_sentences = split_into_claims(answer)
     total_factual = 0
     cited_factual = 0
     supported_factual = 0
-    cleaned_sentences: List[str] = []
+    support_counts = dict(empty_counts)
+    evidences: List[Dict[str, Any]] = []
 
-    for s in raw_sentences:
-        s_clean = s.strip()
-        if not s_clean:
-            continue
+    # First pass: pair each factual claim with its matched retrieved chunks
+    claim_records: List[Dict[str, Any]] = []
+    passthrough_indices: Dict[int, str] = {}
 
-        # Check for citations in this sentence
+    for idx, s_clean in enumerate(raw_sentences):
         citations = CITATION_PATTERN.findall(s_clean)
         words = re.findall(r"\b[a-zA-Z0-9_\-\$]+\b", s_clean)
 
-        # Ignore short introductory headings / bullet prefixes
+        # Preserve short headings / non-factual prefixes
         if len(words) < 5 and not citations:
-            cleaned_sentences.append(s_clean)
+            passthrough_indices[idx] = s_clean
             continue
 
         total_factual += 1
+        matched_chunks: List[Tuple[str, Dict[str, Any]]] = []
+        primary_doc = None
+        primary_page = None
 
         if citations:
             cited_factual += 1
-            # Check if at least one citation is verified against retrieved chunks
-            is_supported = False
             for cited_doc, cited_page_str in citations:
                 cited_p = int(cited_page_str)
-                # Match doc name (exact or substring)
-                matching_texts = []
-                for (d_name, p_num), texts in valid_chunks_map.items():
+                cited_base = os.path.basename(cited_doc.lower().strip())
+                for (d_name, p_num), chunk_pairs in valid_chunks_map.items():
                     if p_num == cited_p and (
-                        cited_doc.lower().strip() in d_name
-                        or d_name in cited_doc.lower().strip()
-                        or cited_doc.lower().strip() == "document"
+                        cited_base in d_name or d_name in cited_base or cited_base == "document"
                     ):
-                        matching_texts.extend(texts)
+                        matched_chunks.extend(chunk_pairs)
+                        if primary_doc is None:
+                            primary_doc = chunk_pairs[0][1]["doc"]
+                            primary_page = p_num
 
-                if matching_texts:
-                    # Check grounding: key non-stopword tokens from the sentence should appear in chunk
-                    content_tokens = [
-                        w.lower()
-                        for w in words
-                        if len(w) > 3
-                        and w.lower() not in {"document", "page", "table", "from", "with", "that", "this"}
-                    ]
-                    combined_chunk = " ".join(matching_texts).lower()
-                    overlap = sum(1 for t in content_tokens if t in combined_chunk)
-                    if not content_tokens or (overlap / len(content_tokens)) >= 0.25:
-                        is_supported = True
+        claim_records.append(
+            {
+                "orig_idx": idx,
+                "claim": s_clean,
+                "citations": citations,
+                "matched_chunks": matched_chunks,
+                "primary_doc": primary_doc,
+                "primary_page": primary_page,
+            }
+        )
+
+    # Optional semantic batch verification via Gemini when API key is available
+    semantic_results: Dict[int, Dict[str, Any]] = {}
+    verification_mode = "lexical_fallback"
+    if use_semantic and api_key:
+        batch_input = []
+        for rec in claim_records:
+            if rec["matched_chunks"]:
+                batch_input.append(
+                    {
+                        "idx": rec["orig_idx"],
+                        "claim": rec["claim"],
+                        "context": "\n\n".join(c[0] for c in rec["matched_chunks"]),
+                    }
+                )
+        if batch_input:
+            sem_out = _semantic_verify_batch_gemini(batch_input, api_key)
+            if sem_out is not None:
+                verification_mode = "semantic_gemini"
+                for item in sem_out:
+                    if isinstance(item, dict) and "idx" in item:
+                        semantic_results[int(item["idx"])] = item
+
+    # Evaluate each claim record with semantic verdict + deterministic numeric/entity safety
+    kept_by_idx: Dict[int, str] = dict(passthrough_indices)
+
+    for rec in claim_records:
+        idx = rec["orig_idx"]
+        s_clean = rec["claim"]
+        matched_chunks = rec["matched_chunks"]
+
+        # Uncited claim: only keep if strongly matched verbatim in retrieved chunks
+        if not rec["citations"]:
+            clean_words = [
+                w.lower()
+                for w in re.findall(r"\b[a-zA-Z0-9_\-\$]+\b", s_clean)
+                if len(w) > 3 and w.lower() not in _STOPWORDS
+            ]
+            attached = False
+            for (_, p_num), chunk_pairs in valid_chunks_map.items():
+                combined = " ".join(c[0] for c in chunk_pairs).lower()
+                if clean_words and (sum(1 for t in clean_words if t in combined) / len(clean_words)) >= 0.6:
+                    best_ev, best_meta, ev_score = select_best_evidence(s_clean, chunk_pairs)
+                    safety = check_numeric_and_entity_safety(s_clean, chunk_pairs, best_ev)
+                    if safety is None:
+                        canonical_doc = chunk_pairs[0][1]["doc"]
+                        kept_by_idx[idx] = f"{s_clean} [Document: {canonical_doc}, Page: {p_num}]"
+                        cited_factual += 1
+                        supported_factual += 1
+                        support_counts[CLAIM_SUPPORTED] += 1
+                        evidences.append(
+                            {
+                                "claim": s_clean,
+                                "document": canonical_doc,
+                                "page": p_num,
+                                "chunk_type": best_meta.get("chunk_type", "text"),
+                                "evidence_text": best_ev,
+                                "support_label": CLAIM_SUPPORTED,
+                                "support_score": ev_score,
+                            }
+                        )
+                        attached = True
                         break
+            if not attached:
+                support_counts[CLAIM_UNSUPPORTED] += 1
+            continue
 
-            if is_supported:
-                supported_factual += 1
-                # Standardize citation tag format: [Document: filename, Page: N]
-                norm_sentence = CITATION_PATTERN.sub(
-                    lambda m: f"[Document: {m.group(1).strip()}, Page: {m.group(2).strip()}]",
+        # Cited claim, but cited (doc, page) is not in retrieved context
+        if not matched_chunks:
+            support_counts[CLAIM_UNSUPPORTED] += 1
+            continue
+
+        best_ev, best_meta, lex_score = select_best_evidence(s_clean, matched_chunks)
+        safety_violation = check_numeric_and_entity_safety(s_clean, matched_chunks, best_ev)
+
+        if safety_violation is not None:
+            v_label, _reason = safety_violation
+            support_counts[v_label] += 1
+            continue
+
+        # Determine semantic or lexical fallback label
+        sem_item = semantic_results.get(idx)
+        if sem_item:
+            raw_label = str(sem_item.get("label", CLAIM_UNSUPPORTED)).upper().strip()
+            if raw_label not in support_counts:
+                raw_label = CLAIM_UNSUPPORTED
+            support_score = float(sem_item.get("confidence", lex_score))
+            quote = str(sem_item.get("evidence_quote") or "").strip()
+            combined_ctx = " ".join(c[0] for c in matched_chunks)
+            # Never fabricate evidence: only use quote if it actually appears in retrieved chunk
+            ev_text = quote if (quote and quote.lower() in combined_ctx.lower()) else best_ev
+
+            if raw_label == CLAIM_SUPPORTED:
+                norm_s = CITATION_PATTERN.sub(
+                    lambda m: f"[Document: {rec['primary_doc']}, Page: {rec['primary_page']}]",
                     s_clean,
                 )
-                cleaned_sentences.append(norm_sentence)
-        else:
-            # Sentence made a factual claim with NO citation
-            # If the sentence is directly found in retrieved chunks, attach citation automatically
-            attached = False
-            s_tokens = [w.lower() for w in words if len(w) > 3]
-            for (d_name, p_num), texts in valid_chunks_map.items():
-                combined = " ".join(texts).lower()
-                if s_tokens and sum(1 for t in s_tokens if t in combined) / len(s_tokens) >= 0.6:
-                    canonical_doc = retrieved_chunks[0][1]["doc"]
-                    cleaned_sentences.append(f"{s_clean} [Document: {canonical_doc}, Page: {p_num}]")
-                    cited_factual += 1
+                kept_by_idx[idx] = norm_s
+                supported_factual += 1
+                support_counts[CLAIM_SUPPORTED] += 1
+                evidences.append(
+                    {
+                        "claim": CITATION_PATTERN.sub("", s_clean).strip(),
+                        "document": rec["primary_doc"],
+                        "page": rec["primary_page"],
+                        "chunk_type": best_meta.get("chunk_type", "text"),
+                        "evidence_text": ev_text,
+                        "support_label": CLAIM_SUPPORTED,
+                        "support_score": round(support_score, 3),
+                    }
+                )
+            elif raw_label == CLAIM_PARTIALLY_SUPPORTED:
+                rewrite = str(sem_item.get("supported_rewrite") or "").strip()
+                if rewrite and check_numeric_and_entity_safety(rewrite, matched_chunks, ev_text) is None:
+                    if not CITATION_PATTERN.search(rewrite):
+                        rewrite = f"{rewrite} [Document: {rec['primary_doc']}, Page: {rec['primary_page']}]"
+                    kept_by_idx[idx] = rewrite
                     supported_factual += 1
-                    attached = True
-                    break
-            # If completely ungrounded and no citation, drop the sentence to prevent hallucination
+                    support_counts[CLAIM_PARTIALLY_SUPPORTED] += 1
+                    evidences.append(
+                        {
+                            "claim": CITATION_PATTERN.sub("", rewrite).strip(),
+                            "document": rec["primary_doc"],
+                            "page": rec["primary_page"],
+                            "chunk_type": best_meta.get("chunk_type", "text"),
+                            "evidence_text": ev_text,
+                            "support_label": CLAIM_PARTIALLY_SUPPORTED,
+                            "support_score": round(support_score, 3),
+                        }
+                    )
+                else:
+                    support_counts[CLAIM_PARTIALLY_SUPPORTED] += 1
+            else:
+                support_counts[raw_label] += 1
+        else:
+            # Honest lexical fallback (when semantic verification is unavailable)
+            clean_claim = CITATION_PATTERN.sub("", s_clean).strip()
+            content_tokens = [
+                w.lower()
+                for w in re.findall(r"\b[a-zA-Z0-9_\-\$]+\b", clean_claim)
+                if len(w) > 3 and w.lower() not in _STOPWORDS
+            ]
+            combined_chunk = " ".join(c[0] for c in matched_chunks).lower()
+            overlap_ratio = (
+                sum(1 for t in content_tokens if t in combined_chunk) / len(content_tokens)
+                if content_tokens
+                else 1.0
+            )
+            if overlap_ratio >= 0.45:
+                norm_s = CITATION_PATTERN.sub(
+                    lambda m: f"[Document: {rec['primary_doc']}, Page: {rec['primary_page']}]",
+                    s_clean,
+                )
+                kept_by_idx[idx] = norm_s
+                supported_factual += 1
+                support_counts[CLAIM_SUPPORTED] += 1
+                evidences.append(
+                    {
+                        "claim": clean_claim,
+                        "document": rec["primary_doc"],
+                        "page": rec["primary_page"],
+                        "chunk_type": best_meta.get("chunk_type", "text"),
+                        "evidence_text": best_ev,
+                        "support_label": CLAIM_SUPPORTED,
+                        "support_score": lex_score,
+                    }
+                )
+            else:
+                support_counts[CLAIM_UNSUPPORTED] += 1
 
     accuracy = (supported_factual / max(1, total_factual)) if total_factual > 0 else 1.0
+    contradiction_rate = (support_counts[CLAIM_CONTRADICTED] / max(1, total_factual)) if total_factual > 0 else 0.0
+    unsupported_rate = (support_counts[CLAIM_UNSUPPORTED] / max(1, total_factual)) if total_factual > 0 else 0.0
 
     if total_factual > 0 and supported_factual == 0:
         return (
@@ -850,18 +1302,50 @@ def verify_and_filter_citations(
                 "supported_sentences": 0,
                 "citation_accuracy": 0.0,
                 "filtered": True,
+                "abstained": True,
+                "abstention_reason": "No supported evidence found in the uploaded documents.",
+                "verification_mode": verification_mode,
+                "evidences": [],
+                "support_counts": support_counts,
+                "contradiction_rate": round(contradiction_rate, 3),
+                "unsupported_claim_rate": round(unsupported_rate, 3),
             },
         )
 
+    cleaned_sentences = [kept_by_idx[i] for i in sorted(kept_by_idx.keys())]
     verified_text = " ".join(cleaned_sentences).strip()
+    if not verified_text:
+        return (
+            IDONTKNOW,
+            False,
+            {
+                "total_sentences": total_factual,
+                "cited_sentences": cited_factual,
+                "supported_sentences": 0,
+                "citation_accuracy": 0.0,
+                "abstained": True,
+                "abstention_reason": "No supported evidence found in the uploaded documents.",
+                "verification_mode": verification_mode,
+                "evidences": [],
+                "support_counts": support_counts,
+                "contradiction_rate": round(contradiction_rate, 3),
+                "unsupported_claim_rate": round(unsupported_rate, 3),
+            },
+        )
+
     return (
-        verified_text if verified_text else IDONTKNOW,
+        verified_text,
         True,
         {
             "total_sentences": total_factual,
             "cited_sentences": cited_factual,
             "supported_sentences": supported_factual,
             "citation_accuracy": round(accuracy, 3),
+            "verification_mode": verification_mode,
+            "evidences": evidences,
+            "support_counts": support_counts,
+            "contradiction_rate": round(contradiction_rate, 3),
+            "unsupported_claim_rate": round(unsupported_rate, 3),
         },
     )
 
@@ -1000,9 +1484,9 @@ def generate_grounded_answer(
     if raw_answer == IDONTKNOW or not verify_citations:
         return raw_answer
 
-    # Apply claim-level citation verification & filtering
+    # Apply semantic claim-level citation verification & filtering
     verified_answer, is_grounded, stats = verify_and_filter_citations(
-        raw_answer, retrieved_chunks, active_docs
+        raw_answer, retrieved_chunks, active_docs, api_key=api_key
     )
     return verified_answer
 

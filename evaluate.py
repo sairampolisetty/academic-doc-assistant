@@ -319,6 +319,49 @@ def evaluate_citation_metrics(
     return format_compliance, cited_page_validity, claim_support_accuracy
 
 
+def evaluate_semantic_citation_quality(
+    raw_answer: str,
+    retrieved_chunks_meta: List[Dict[str, Any]],
+    retrieved_chunks_text: List[str],
+    api_key: Optional[str] = None,
+    use_semantic: bool = True,
+) -> Dict[str, float]:
+    """
+    Evaluates semantic citation quality separately using verify_and_filter_citations:
+      - citation_format_compliance
+      - cited_page_validity
+      - claim_support_accuracy
+      - contradiction_rate
+      - unsupported_claim_rate
+    """
+    if not raw_answer or raw_answer.strip().startswith(IDONTKNOW):
+        return {
+            "citation_format_compliance": 1.0,
+            "cited_page_validity": 1.0,
+            "claim_support_accuracy": 1.0,
+            "contradiction_rate": 0.0,
+            "unsupported_claim_rate": 0.0,
+        }
+
+    c_format, c_valid, _ = evaluate_citation_metrics(raw_answer, retrieved_chunks_meta, retrieved_chunks_text)
+    triples = [(t, m, 1.0) for t, m in zip(retrieved_chunks_text, retrieved_chunks_meta)]
+    active_docs = list({m.get("doc", "") for m in retrieved_chunks_meta if m.get("doc")})
+    _, _, stats = verify_and_filter_citations(
+        raw_answer,
+        triples,
+        active_docs=active_docs,
+        api_key=api_key,
+        use_semantic=use_semantic,
+    )
+    return {
+        "citation_format_compliance": c_format,
+        "cited_page_validity": c_valid,
+        "claim_support_accuracy": float(stats.get("citation_accuracy", 0.0)),
+        "contradiction_rate": float(stats.get("contradiction_rate", 0.0)),
+        "unsupported_claim_rate": float(stats.get("unsupported_claim_rate", 0.0)),
+    }
+
+
 def compute_answer_relevance(answer: str, expected_tokens: List[str]) -> float:
     """Measures keyword coverage of ground truth tokens."""
     if not expected_tokens:
@@ -428,6 +471,8 @@ def run_evaluation(
             "cit_format": [],
             "cit_validity": [],
             "claim_support": [],
+            "contradiction_rate": [],
+            "unsupported_claim_rate": [],
             "faithfulness": [],
             "answer_relevance": [],
             "abstention_acc": [],
@@ -439,7 +484,7 @@ def run_evaluation(
     }
 
     detailed_rows: List[Dict[str, Any]] = []
-    answer_cache: Dict[Tuple[str, Tuple[int, ...]], str] = {}
+    answer_cache: Dict[Tuple[str, Tuple[int, ...]], Tuple[str, Dict[str, Any]]] = {}
     query_vec_cache: Dict[str, np.ndarray] = {}
 
     for q_idx, item in enumerate(questions, start=1):
@@ -502,6 +547,8 @@ def run_evaluation(
 
             # Answer Generation & Verification
             answer_text = ""
+            raw_ans = ""
+            cit_stats: Dict[str, Any] = {}
             hits_tuple = tuple(i for i, _, _, _ in hits)
             cache_key = (query, hits_tuple)
 
@@ -510,14 +557,16 @@ def run_evaluation(
                     answer_text = IDONTKNOW
                 else:
                     if cache_key in answer_cache:
-                        answer_text = answer_cache[cache_key]
+                        answer_text, cit_stats = answer_cache[cache_key]
                     elif has_api:
                         retrieved = [(all_chunks[i], all_metas[i], c) for i, _, c, _ in hits]
                         active_doc_list = list(set(m["doc"] for _, m, _ in retrieved))
-                        raw_ans = generate_grounded_answer(query, retrieved, api_key)
-                        verified_ans, _, _ = verify_and_filter_citations(raw_ans, retrieved, active_doc_list)
+                        raw_ans = generate_grounded_answer(query, retrieved, api_key, verify_citations=False)
+                        verified_ans, _, cit_stats = verify_and_filter_citations(
+                            raw_ans, retrieved, active_doc_list, api_key=api_key, use_semantic=True
+                        )
                         answer_text = verified_ans
-                        answer_cache[cache_key] = answer_text
+                        answer_cache[cache_key] = (answer_text, cit_stats)
                         time.sleep(0.2)
                     else:
                         answer_text = IDONTKNOW if top_cosine < SIMILARITY_CUTOFF else "Uncertain answer"
@@ -526,18 +575,21 @@ def run_evaluation(
                 faith_score = 1.0
                 rel_score = 1.0 if answer_text == IDONTKNOW else 0.5
                 c_format, c_valid, c_supp = 1.0, 1.0, 1.0
+                contra_rate, unsupp_rate = 0.0, 0.0
             else:
                 abstain_score = 1.0
                 retrieved = [(all_chunks[i], all_metas[i], c) for i, _, c, _ in hits]
                 active_doc_list = list(set(m["doc"] for _, m, _ in retrieved))
                 
                 if cache_key in answer_cache:
-                    answer_text = answer_cache[cache_key]
+                    answer_text, cit_stats = answer_cache[cache_key]
                 elif has_api:
-                    raw_ans = generate_grounded_answer(query, retrieved, api_key)
-                    verified_ans, _, _ = verify_and_filter_citations(raw_ans, retrieved, active_doc_list)
+                    raw_ans = generate_grounded_answer(query, retrieved, api_key, verify_citations=False)
+                    verified_ans, _, cit_stats = verify_and_filter_citations(
+                        raw_ans, retrieved, active_doc_list, api_key=api_key, use_semantic=True
+                    )
                     answer_text = verified_ans
-                    answer_cache[cache_key] = answer_text
+                    answer_cache[cache_key] = (answer_text, cit_stats)
                     time.sleep(0.2)
                 else:
                     top_meta = all_metas[hits[0][0]] if hits else all_metas[0]
@@ -549,7 +601,10 @@ def run_evaluation(
 
                 ret_metas = [all_metas[i] for i, _, _, _ in hits]
                 ret_chunks = [all_chunks[i] for i, _, _, _ in hits]
-                c_format, c_valid, c_supp = evaluate_citation_metrics(answer_text, ret_metas, ret_chunks)
+                c_format, c_valid, c_supp_lex = evaluate_citation_metrics(answer_text, ret_metas, ret_chunks)
+                c_supp = float(cit_stats.get("citation_accuracy", c_supp_lex)) if cit_stats else c_supp_lex
+                contra_rate = float(cit_stats.get("contradiction_rate", 0.0)) if cit_stats else 0.0
+                unsupp_rate = float(cit_stats.get("unsupported_claim_rate", 0.0)) if cit_stats else 0.0
                 faith_score = compute_faithfulness(answer_text, ret_chunks)
                 rel_score = compute_answer_relevance(answer_text, gt_tokens)
 
@@ -569,6 +624,8 @@ def run_evaluation(
                 mode_store["cit_format"].append(c_format)
                 mode_store["cit_validity"].append(c_valid)
                 mode_store["claim_support"].append(c_supp)
+                mode_store["contradiction_rate"].append(contra_rate)
+                mode_store["unsupported_claim_rate"].append(unsupp_rate)
                 mode_store["faithfulness"].append(faith_score)
                 mode_store["answer_relevance"].append(rel_score)
 
@@ -583,6 +640,8 @@ def run_evaluation(
                 "citation_format_compliance": c_format if not should_abstain else 1.0,
                 "cited_page_validity": c_valid if not should_abstain else 1.0,
                 "claim_support_accuracy": c_supp if not should_abstain else 1.0,
+                "contradiction_rate": contra_rate if not should_abstain else 0.0,
+                "unsupported_claim_rate": unsupp_rate if not should_abstain else 0.0,
                 "faithfulness": faith_score,
                 "answer_relevance": rel_score,
                 "abstention_accuracy": abstain_score if should_abstain else None,
@@ -600,6 +659,8 @@ def run_evaluation(
             "Citation_Format_Compliance": round(float(np.mean(st_data["cit_format"] or [0.0])), 4),
             "Cited_Page_Validity": round(float(np.mean(st_data["cit_validity"] or [0.0])), 4),
             "Claim_Support_Accuracy": round(float(np.mean(st_data["claim_support"] or [0.0])), 4),
+            "Contradiction_Rate": round(float(np.mean(st_data["contradiction_rate"] or [0.0])), 4),
+            "Unsupported_Claim_Rate": round(float(np.mean(st_data["unsupported_claim_rate"] or [0.0])), 4),
             "Faithfulness": round(float(np.mean(st_data["faithfulness"] or [0.0])), 4),
             "Answer_Relevance": round(float(np.mean(st_data["answer_relevance"] or [0.0])), 4),
             "Abstention_Accuracy": round(float(np.mean(st_data["abstention_acc"] or [0.0])), 4),
@@ -639,6 +700,8 @@ def write_outputs(
             "Citation_Format_Compliance",
             "Cited_Page_Validity",
             "Claim_Support_Accuracy",
+            "Contradiction_Rate",
+            "Unsupported_Claim_Rate",
             "Faithfulness",
             "Answer_Relevance",
             "Abstention_Accuracy",
@@ -653,6 +716,8 @@ def write_outputs(
                 m["Citation_Format_Compliance"],
                 m["Cited_Page_Validity"],
                 m["Claim_Support_Accuracy"],
+                m["Contradiction_Rate"],
+                m["Unsupported_Claim_Rate"],
                 m["Faithfulness"],
                 m["Answer_Relevance"],
                 m["Abstention_Accuracy"],
@@ -680,8 +745,8 @@ def write_outputs(
         f.write(f"**API Execution Mode:** {'Live Gemini API' if results['has_api'] else 'Offline Fallback'}  \n\n")
 
         f.write("## 1. Comparative Performance Matrix\n\n")
-        f.write("| Retrieval Mode | Recall@5 | MRR | Precision@1 | Citation Format | Cited Page Validity | Claim Support | Faithfulness | Relevance | Abstention | Avg Latency |\n")
-        f.write("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n")
+        f.write("| Retrieval Mode | Recall@5 | MRR | Precision@1 | Citation Format | Page Validity | Claim Support | Contradiction | Unsupported | Faithfulness | Relevance | Abstention | Avg Latency |\n")
+        f.write("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n")
 
         for mode, m in summary.items():
             f.write(
@@ -692,6 +757,8 @@ def write_outputs(
                 f"{m['Citation_Format_Compliance']*100:.1f}% | "
                 f"{m['Cited_Page_Validity']*100:.1f}% | "
                 f"{m['Claim_Support_Accuracy']*100:.1f}% | "
+                f"{m['Contradiction_Rate']*100:.1f}% | "
+                f"{m['Unsupported_Claim_Rate']*100:.1f}% | "
                 f"{m['Faithfulness']*100:.1f}% | "
                 f"{m['Answer_Relevance']*100:.1f}% | "
                 f"{m['Abstention_Accuracy']*100:.1f}% | "

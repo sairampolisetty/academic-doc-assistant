@@ -75,9 +75,11 @@ The **Academic Document Assistant** uses an advanced multi-stage **Hybrid RAG (R
                             │
                             ▼
 ┌───────────────────────────────────────────────────┐
-│ Claim-Level Citation Verification & Filtering     │
-│ Enforces [Document: filename, Page: N] on claims  │
-│ Drops unsupported sentences; triggers abstention  │
+│ Semantic Claim Verification & Evidence Extraction │
+│ • Classifies: SUPPORTED / PARTIAL / CONTRADICTED  │
+│ • Deterministic numeric, unit & table-row checks  │
+│ • Honest lexical_fallback when offline            │
+│ • Extracts verbatim evidence & drops ungrounded   │
 └───────────────────────────────────────────────────┘
 ```
 
@@ -85,11 +87,11 @@ The **Academic Document Assistant** uses an advanced multi-stage **Hybrid RAG (R
 
 ## 2. Comparison with the Base Research Paper
 
-Our design is directly informed by *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*, but engineered specifically for student-accessible, cost-free, and auditable academic use:
+Our design is positioned alongside *"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*. This project stands out in **citation auditability and student-friendly deployment**, while the base paper is stronger in **multimodal figure understanding and local SLM privacy**:
 
 | Dimension | Base Research Paper | Academic Document Assistant (This Project) |
 | :--- | :--- | :--- |
-| **Focus** | Local SLM inference & multimodal document understanding | Citation auditability, claim-level verification, table retrieval & zero-cost cloud deployment |
+| **Focus** | Local SLM inference & multimodal document understanding | Page-level citation verification, semantic claim support checking, abstention control, table-aware retrieval & reproducible low-cost academic deployment |
 | **Visual Elements** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM) | Text & Vector Table Extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) |
 | **Compute Requirements** | NVIDIA RTX 4060 Ti with 8 GB VRAM | 100% Free Streamlit Community Cloud (runs within 1GB RAM) |
 | **Reranking Strategy** | Heavy local transformer cross-encoder | Configurable reranker: `CrossEncoder` with fast in-memory token interaction fallback |

@@ -37,17 +37,19 @@ This directory contains the reproducible benchmark suite for **Academic Document
 | **Precision@1** | Proportion of queries where the #1 retrieved passage matches both the target document and page. | $\ge 60\%$ |
 | **Citation Format Compliance** | Percentage of answers strictly conforming to `[Document: filename, Page: N]` syntax. | $100\%$ |
 | **Cited Page Validity** | Proportion of cited `(document, page)` pairs that actually exist in the retrieved context pool. | $100\%$ |
-| **Claim Support Accuracy** | Percentage of cited factual claims whose key numbers and terminology are verified against the cited chunk. | $\ge 90\%$ |
+| **Claim Support Accuracy** | Percentage of cited factual claims classified `SUPPORTED` (or safely reduced) by semantic verification + numeric/entity checks. | $\ge 90\%$ |
+| **Contradiction Rate** | Proportion of claims flagged `CONTRADICTED` (numeric mismatches, table-row entity swaps, or polarity flips). | $0\%$ |
+| **Unsupported Claim Rate** | Proportion of claims flagged `UNSUPPORTED` and stripped prior to final display. | $\le 5\%$ |
 | **Faithfulness** | Ratio of non-trivial answer assertions supported by retrieved context. *(Note: Evaluated as lexical claim support, not RAGAS).* | $\ge 90\%$ |
 | **Answer Relevance** | Keyword coverage of ground truth tokens and technical constants in the generated response. | $\ge 70\%$ |
-| **Abstention Accuracy** | Correctly returning *"I don't know — that information is not in the uploaded documents."* on out-of-document queries. | $100\%$ |
+| **Abstention Accuracy** | Correctly returning *"I don't know — that information is not in the uploaded documents."* on out-of-document and adversarial queries. | $100\%$ |
 | **Average Latency** | End-to-end processing time per query in seconds. | $< 4.0\text{s}$ |
 
 ---
 
 ## 📂 Multi-Document Corpus & Dataset
 
-The benchmark evaluates **50 questions** across a 5-paper multi-document academic corpus:
+The benchmark evaluates **56 questions** across a 5-paper multi-document academic corpus:
 
 ### Benchmark Corpus Papers:
 1. `attention_mechanism_study.pdf` (Attention Mechanisms, Scaled Cosine, Table 1 BLEU & speedup, Figure 1 caption)
@@ -62,6 +64,9 @@ The benchmark evaluates **50 questions** across a 5-paper multi-document academi
 * **Conversational Follow-Up (10 queries):** Multi-step architectural limitations, sequential sampling latency, and degradation analyses.
 * **Citation Verification (5 queries):** Precise conference and authorship citation retrieval (e.g. CVPR, NAACL, ICML, ICLR).
 * **Abstention Control (10 queries):** Queries intentionally out-of-document (e.g. 1994 FIFA World Cup, capital of Australia, speed of light, Shakespeare plays, Californium atomic weight) to test the anti-hallucination cutoff (`SIMILARITY_CUTOFF = 0.38`).
+* **Adversarial & Trap Queries (6 queries):** Plausible out-of-scope ML queries (`adversarial`), altered-number prompts (`numeric_trap`), and cross-row table attribution traps (`table_trap`) to stress-test semantic verification and numeric/entity safety.
+
+> **Limitation Note:** Semantic claim verification improves citation auditability, but it is not a replacement for human review.
 
 ---
 

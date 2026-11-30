@@ -768,14 +768,31 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
-        if msg.get("sources") and msg["role"] == "assistant":
-            ret_mode_str = f" • {msg['retrieval_mode']}" if msg.get("retrieval_mode") else ""
-            with st.expander(f"Verified Sources ({len(msg['sources'])}){ret_mode_str}"):
-                for text, meta, rrf_score, cos_score in msg["sources"]:
-                    badge = " [Table]" if meta.get("chunk_type") == "table" else (" [Figure Caption]" if meta.get("chunk_type") == "figure_caption" else "")
-                    st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
-                    st.caption(text[:300] + ("..." if len(text) > 300 else ""))
-                    st.divider()
+        if msg["role"] == "assistant":
+            if msg.get("abstention_reason"):
+                st.caption(f"🛡️ {msg['abstention_reason']}")
+            if msg.get("evidences"):
+                v_mode = msg.get("verification_mode", "semantic")
+                with st.expander(f"Claim Evidence ({len(msg['evidences'])}) • {v_mode}"):
+                    for ev in msg["evidences"]:
+                        c_type = ev.get("chunk_type", "text")
+                        score_str = f" • score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
+                        st.markdown(
+                            f"**{ev.get('support_label', 'SUPPORTED')}** — "
+                            f"`[Document: {ev.get('document')}, Page: {ev.get('page')}]` "
+                            f"*(type: {c_type}{score_str})*"
+                        )
+                        st.markdown(f"> **Claim:** {ev.get('claim', '')}")
+                        st.caption(f"Evidence: {ev.get('evidence_text', '')[:320]}")
+                        st.divider()
+            if msg.get("sources"):
+                ret_mode_str = f" • {msg['retrieval_mode']}" if msg.get("retrieval_mode") else ""
+                with st.expander(f"Verified Sources ({len(msg['sources'])}){ret_mode_str}"):
+                    for text, meta, rrf_score, cos_score in msg["sources"]:
+                        badge = " [Table]" if meta.get("chunk_type") == "table" else (" [Figure Caption]" if meta.get("chunk_type") == "figure_caption" else "")
+                        st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
+                        st.caption(text[:300] + ("..." if len(text) > 300 else ""))
+                        st.divider()
 
 
 # ---------------------------------------------------------------------------
@@ -879,15 +896,44 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
         if not raw_answer or not isinstance(raw_answer, str):
             raw_answer = IDONTKNOW
 
-        # Claim-level citation verification & filtering
+        # Claim-level semantic citation verification & evidence extraction
         final_answer = raw_answer
+        cit_stats: Dict[str, Any] = {}
         if retrieved_triples and not raw_answer.startswith(IDONTKNOW):
             verified_answer, is_grounded, cit_stats = verify_and_filter_citations(
-                raw_answer, retrieved_triples, st.session_state.active_docs
+                raw_answer,
+                retrieved_triples,
+                st.session_state.active_docs,
+                api_key=api_key,
+                use_semantic=True,
             )
             final_answer = verified_answer
 
         is_valid_answer = not final_answer.startswith(IDONTKNOW)
+        abstention_reason = (
+            cit_stats.get("abstention_reason")
+            or ("No supported evidence found in the uploaded documents." if not is_valid_answer else None)
+        )
+        evidences = cit_stats.get("evidences", []) if is_valid_answer else []
+        verification_mode = cit_stats.get("verification_mode", "semantic_gemini")
+
+        if abstention_reason:
+            st.caption(f"🛡️ {abstention_reason}")
+
+        if evidences and is_valid_answer:
+            with st.expander(f"Claim Evidence ({len(evidences)}) • {verification_mode}"):
+                for ev in evidences:
+                    c_type = ev.get("chunk_type", "text")
+                    score_str = f" • score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
+                    st.markdown(
+                        f"**{ev.get('support_label', 'SUPPORTED')}** — "
+                        f"`[Document: {ev.get('document')}, Page: {ev.get('page')}]` "
+                        f"*(type: {c_type}{score_str})*"
+                    )
+                    st.markdown(f"> **Claim:** {ev.get('claim', '')}")
+                    st.caption(f"Evidence: {ev.get('evidence_text', '')[:320]}")
+                    st.divider()
+
         if sources and is_valid_answer:
             with st.expander(f"Verified Sources ({len(sources)}) • {retrieval_mode}"):
                 for text, meta, rrf_score, cos_score in sources:
@@ -902,6 +948,9 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             "content": final_answer,
             "sources": sources if is_valid_answer else [],
             "retrieval_mode": retrieval_mode,
+            "evidences": evidences,
+            "verification_mode": verification_mode,
+            "abstention_reason": abstention_reason,
         })
 
     # Reset generation locks

@@ -683,5 +683,81 @@
     "ground_truth_tokens": [],
     "expected_answer": "I don't know \u2014 that information is not in the uploaded documents.",
     "should_abstain": true
+  },
+  {
+    "id": "trap_adv_attention_wmt_fr",
+    "category": "adversarial",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "What exact dropout rate and label smoothing epsilon did the attention study report for WMT14 French-to-English?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "trap_adv_resnet_cifar100",
+    "category": "adversarial",
+    "ground_truth_doc": null,
+    "ground_truth_page": null,
+    "question": "What exact Top-1 test accuracy did ResNet-110 achieve on CIFAR-100 with cosine annealing?",
+    "ground_truth_tokens": [],
+    "expected_answer": "I don't know — that information is not in the uploaded documents.",
+    "should_abstain": true
+  },
+  {
+    "id": "trap_num_attention_bleu",
+    "category": "numeric_trap",
+    "ground_truth_doc": "attention_mechanism_study.pdf",
+    "ground_truth_page": 1,
+    "question": "Did Scaled Cosine Attention achieve a BLEU score of 31.2 or 28.4 in Table 1?",
+    "ground_truth_tokens": [
+      "28.4",
+      "Scaled Cosine Attention"
+    ],
+    "expected_answer": "Scaled Cosine Attention achieved a BLEU score of 28.4 in Table 1.",
+    "should_abstain": false
+  },
+  {
+    "id": "trap_num_diffusion_fid",
+    "category": "numeric_trap",
+    "ground_truth_doc": "diffusion_generative_models.pdf",
+    "ground_truth_page": 1,
+    "question": "Does DDPM report an FID score of 5.17 or 3.17 on CIFAR-10?",
+    "ground_truth_tokens": [
+      "3.17",
+      "CIFAR-10"
+    ],
+    "expected_answer": "DDPM reports an FID score of 3.17 on CIFAR-10.",
+    "should_abstain": false
+  },
+  {
+    "id": "trap_table_resnet_vs_vgg",
+    "category": "table_trap",
+    "ground_truth_doc": "resnet_vision_architecture.pdf",
+    "ground_truth_page": 1,
+    "question": "In Table 1, did VGG-19 achieve 21.4% Top-1 error or was that ResNet-152?",
+    "ground_truth_tokens": [
+      "ResNet-152",
+      "21.4%",
+      "VGG-19",
+      "27.3%"
+    ],
+    "expected_answer": "ResNet-152 achieved 21.4% Top-1 error, whereas VGG-19 had 27.3% Top-1 error.",
+    "should_abstain": false
+  },
+  {
+    "id": "trap_table_adam_vs_sgd_epochs",
+    "category": "table_trap",
+    "ground_truth_doc": "adam_optimizer_analysis.pdf",
+    "ground_truth_page": 1,
+    "question": "In Table 1, did Standard SGD reach 1% error in 8 epochs, or did Adam?",
+    "ground_truth_tokens": [
+      "Adam",
+      "8",
+      "Standard SGD",
+      "35"
+    ],
+    "expected_answer": "Adam required 8 epochs to reach 1% error, whereas Standard SGD required 35 epochs.",
+    "should_abstain": false
   }
 ]

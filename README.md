@@ -1,6 +1,6 @@
 # 🎓 Academic Document Assistant (Hybrid RAG)
 
-> **Next-Generation Academic RAG Chatbot:** Semantic claim-level citation verification with evidence display and abstention control, table-aware retrieval, and reproducible low-cost academic deployment. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Recursive Semantic Chunking**, **Contextual Conversational Memory**, and **Exact Page Citations**.
+> **Auditability-first Hybrid RAG for academic documents.** The proposed system outperforms the base paper in citation auditability and evidence grounding for student academic use. Built for research papers, lecture notes, and textbooks with **Hybrid Search (Dense + BM25)**, **Semantic Claim-Level Citation Verification**, **Visual Page Evidence Highlighting**, **Citation Audit JSON Export**, and **Abstention Control**.
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red.svg)](https://streamlit.io/)
@@ -53,20 +53,21 @@ Most student RAG projects use naive character splitting and basic single-prompt 
 
 ## ⚖️ Comparison: Base Paper vs. This Project
 
-This project stands out in **citation auditability and low-cost student deployment**, while the base paper (*"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*) is stronger in **multimodal figure understanding and local SLM privacy**:
+This project is an **auditability-first Hybrid RAG for academic documents**. **The proposed system outperforms the base paper in citation auditability and evidence grounding for student academic use**, while the base paper (*"Multimodal Hybrid Retrieval-Augmented Generation for Scientific Document Understanding using Open-Source SLMs"*) remains stronger in **multimodal figure understanding, local SLM privacy, and benchmark scale**:
 
-| Dimension | Base Research Paper | Academic Document Assistant (This Project) |
-| :--- | :--- | :--- |
-| **Primary Strength** | Multimodal figure understanding, local SLM privacy & benchmark evaluation | Page-level citation verification, semantic claim support checking, abstention control, table-aware retrieval & zero-cost web deployment |
-| **Multimodal / Vision** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM footprint) for scientific figures & charts | Layout-aware text + vector table extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) *(No raw diagram vision yet)* |
-| **LLM Inference** | Local open-source Small Language Models (SLMs) | Google Gemini 2.0 Flash (high-speed free-tier API) |
-| **Hardware Used** | Local NVIDIA RTX 4060 Ti with 8 GB VRAM | Runs smoothly on standard CPU / 100% Free Streamlit Cloud (1 GB RAM) |
-| **Table Parsing** | Vision-based bounding box extraction via VLM | Vector boundary parsing converted to GitHub Markdown tables |
-| **Candidate Reranking**| Local Cross-Encoder model | Dual-engine reranker: `CrossEncoder` (`sentence-transformers`) with safe lightweight in-memory fallback |
-| **Citation Precision** | Passage / document-level retrieval | **Claim-level citations** formatted strictly as `[Document: filename, Page: N]` on every verified sentence |
-| **Hallucination Control**| Model parameters & temperature | **Dual-layer guardrail**: Similarity cutoff ($< 0.38$) + Post-generation claim verification |
-| **Academic Utilities** | None (Raw benchmark script) | LaTeX rendering, BibTeX generator, Research Briefs, `.npz` Knowledge Base export/import |
-| **Hosting Cost** | Local GPU workstation cost | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
+| Dimension | Base Research Paper | Academic Document Assistant (This Project) | Stronger Here |
+| :--- | :--- | :--- | :---: |
+| **Focus** | Local SLM inference & multimodal document understanding | Auditability-first Hybrid RAG with claim verification & visual grounding | **This Project (Auditability)** |
+| **Retrieval** | Hybrid retrieval + local Cross-Encoder | Gemini Dense + BM25 Okapi + RRF + optional Cross-Encoder / fallback | Comparable |
+| **Citation Level** | Document / passage level | Strict claim-level `[Document: filename, Page: N]` per sentence | **This Project** |
+| **Claim Verification** | None (unverified generation) | Gemini LLM-as-judge semantic checker + deterministic numeric/entity safety + `lexical_fallback` | **This Project** |
+| **Evidence Grounding** | Retrieved text passages | Extracted verbatim sentence/table-row evidence + PyMuPDF visual page highlight | **This Project** |
+| **Abstention Control** | Prompt / parameter driven | Dual-layer: `SIMILARITY_CUTOFF = 0.38` + post-verification abstention | **This Project** |
+| **Audit Export** | None | Downloadable JSON audit report (`kept`/`removed` claims, labels, evidence) | **This Project** |
+| **Deployment Cost** | Local GPU workstation (RTX 4060 Ti 8 GB VRAM) | **$0.00** (Free Gemini API tier + Streamlit Community Cloud, 1 GB RAM) | **This Project** |
+| **Multimodal Figure Understanding** | `Qwen2-VL-2B` (~1.39 GB VRAM) for charts/figures | Text + `pdfplumber` tables + figure caption tags *(no raw diagram CV)* | **Base Paper** |
+| **Local Privacy** | 100% offline local SLM weights | Relies on Google Gemini cloud API | **Base Paper** |
+| **Benchmark Scale** | Large multi-benchmark VLM/SLM evaluation | 56-query multi-PDF RAG suite + 52-claim evidence-checked gold verifier set | **Base Paper** |
 
 ### 🔍 Honest Limitations
 * **Human Review Still Required:** The verifier uses Gemini as an LLM-as-judge semantic checker plus deterministic numeric/entity safety checks. It improves auditability but is not a replacement for human review.

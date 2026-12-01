@@ -1,110 +1,522 @@
 [
   {
-    "id": "gold_sup_1",
-    "claim": "Scaled Cosine Attention achieved a BLEU score of 28.4 with a 1.18x speedup [Document: attention_mechanism_study.pdf, Page: 1].",
-    "doc": "attention_mechanism_study.pdf",
+    "id": "gold_01_sup_adam_combine",
+    "claim": "Adam combines the advantages of AdaGrad for sparse gradients and RMSProp for non-stationary objectives [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "document": "adam_optimizer_analysis.pdf",
     "page": 1,
-    "chunk_type": "table",
-    "evidence": "| Model | BLEU | Speedup | Complexity |\n| --- | --- | --- | --- |\n| Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
-    "expected_label": "SUPPORTED"
+    "evidence_text": "Adam combines the advantages of AdaGrad for sparse gradients and RMSProp for non-stationary objectives.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Direct verbatim match from Page 1 Abstract."
   },
   {
-    "id": "gold_sup_2",
+    "id": "gold_02_sup_adam_table",
+    "claim": "In Table 1, Adam Optimizer achieves 1.18% test error in 8 Epochs with 2 * O(d) memory overhead [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 1,
+    "evidence_text": "| Optimizer Method | Test Error (%) | Epochs to 1% Error | Memory Overhead | -> | Adam Optimizer | 1.18 | 8 Epochs | 2 * O(d) |",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "table",
+    "notes": "Table row check from Page 1 Table 1."
+  },
+  {
+    "id": "gold_03_sup_adam_defaults",
+    "claim": "Default recommended settings for Adam are alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8 [Document: adam_optimizer_analysis.pdf, Page: 2].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 2,
+    "evidence_text": "Default recommended settings: alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Hyperparameter constants from Page 2 Section 2."
+  },
+  {
+    "id": "gold_04_sup_attn_conv",
+    "claim": "Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K [Document: attention_mechanism_study.pdf, Page: 1].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 1,
+    "evidence_text": "Our proposed Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Exact percentage claim from Page 1 Abstract."
+  },
+  {
+    "id": "gold_05_sup_attn_table",
+    "claim": "In Table 1, Scaled Cosine Attention achieved a BLEU Score of 28.4 with a 1.18x speedup [Document: attention_mechanism_study.pdf, Page: 1].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 1,
+    "evidence_text": "| Model Architecture | BLEU Score | Speedup | Complexity | -> | Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "table",
+    "notes": "Table row check from Page 1 Table 1."
+  },
+  {
+    "id": "gold_06_sup_attn_false_opt",
     "claim": "Scaled Cosine Attention achieved 28.4, not 31.2 [Document: attention_mechanism_study.pdf, Page: 1].",
-    "doc": "attention_mechanism_study.pdf",
+    "document": "attention_mechanism_study.pdf",
     "page": 1,
+    "evidence_text": "| Model Architecture | BLEU Score | Speedup | Complexity | -> | Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+    "expected_label": "SUPPORTED",
     "chunk_type": "table",
-    "evidence": "| Model | BLEU | Speedup | Complexity |\n| --- | --- | --- | --- |\n| Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
-    "expected_label": "SUPPORTED"
+    "notes": "Numeric false-option rejection should stay SUPPORTED."
   },
   {
-    "id": "gold_sup_3",
-    "claim": "DDPM reports an FID score of 3.17 on CIFAR-10 [Document: diffusion_generative_models.pdf, Page: 1].",
-    "doc": "diffusion_generative_models.pdf",
-    "page": 1,
+    "id": "gold_07_sup_attn_gpu",
+    "claim": "Training was conducted across 8 NVIDIA V100 GPUs with a batch size of 128 [Document: attention_mechanism_study.pdf, Page: 2].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 2,
+    "evidence_text": "Training was conducted across 8 NVIDIA V100 GPUs with batch size of 128.",
+    "expected_label": "SUPPORTED",
     "chunk_type": "text",
-    "evidence": "DDPM achieved an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.",
-    "expected_label": "SUPPORTED"
+    "notes": "Hardware setup from Page 2 Section 2."
   },
   {
-    "id": "gold_part_1",
-    "claim": "Adam uses default beta_1 = 0.9 and is universally faster than every optimizer on all vision tasks [Document: adam_optimizer_analysis.pdf, Page: 1].",
-    "doc": "adam_optimizer_analysis.pdf",
+    "id": "gold_08_sup_bert_mlm",
+    "claim": "The Masked Language Model masks 15% of all WordPiece tokens at random in each input sequence [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
     "page": 1,
+    "evidence_text": "The Masked Language Model (MLM) masks 15% of all WordPiece tokens at random in each input sequence.",
+    "expected_label": "SUPPORTED",
     "chunk_type": "text",
-    "evidence": "Recommended defaults for Adam are alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.",
-    "expected_label": "PARTIALLY_SUPPORTED"
+    "notes": "Exact MLM masking percentage from Page 1 Section 1."
   },
   {
-    "id": "gold_part_2",
-    "claim": "ResNet-50 Bottleneck has a Top-1 error of 22.8% and was later adopted by every autonomous vehicle manufacturer [Document: resnet_vision_architecture.pdf, Page: 1].",
-    "doc": "resnet_vision_architecture.pdf",
+    "id": "gold_09_sup_bert_table",
+    "claim": "In Table 1, BERT-Large (L=24) achieves an 82.1 GLUE Score with 340M parameters [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
     "page": 1,
+    "evidence_text": "| Model Architecture | GLUE Score | Parameters (M) | Training Tokens | -> | BERT-Large (L=24) | 82.1 | 340 | 3.3B Tokens |",
+    "expected_label": "SUPPORTED",
     "chunk_type": "table",
-    "evidence": "| Model | Top-1 Error | FLOPs |\n| --- | --- | --- |\n| ResNet-50 Bottleneck | 22.8% | 4.1e9 |",
-    "expected_label": "PARTIALLY_SUPPORTED"
+    "notes": "Table row check from Page 1 Table 1."
   },
   {
-    "id": "gold_part_3",
-    "claim": "BERT masks 15% of input tokens during pre-training and requires 128 TPUs for 30 days [Document: bert_pretraining_nlp.pdf, Page: 1].",
-    "doc": "bert_pretraining_nlp.pdf",
-    "page": 1,
+    "id": "gold_10_sup_bert_tpu",
+    "claim": "BERT pre-training was conducted on 64 Cloud TPU chips over 4 days with sequence length up to 512 tokens [Document: bert_pretraining_nlp.pdf, Page: 2].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 2,
+    "evidence_text": "Pre-training was conducted on 64 Cloud TPU chips over 4 days with sequence length up to 512 tokens.",
+    "expected_label": "SUPPORTED",
     "chunk_type": "text",
-    "evidence": "BERT masks 15% of input tokens at random in Masked Language Modeling (MLM).",
-    "expected_label": "PARTIALLY_SUPPORTED"
+    "notes": "Compute details from Page 2 Section 2."
   },
   {
-    "id": "gold_contra_1",
+    "id": "gold_11_sup_ddpm_fid",
+    "claim": "DDPM obtains an Inception Score of 9.46 and an FID score of 3.17 on CIFAR-10 [Document: diffusion_generative_models.pdf, Page: 1].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 1,
+    "evidence_text": "Our best models obtain an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Exact FID & IS from Page 1 Abstract."
+  },
+  {
+    "id": "gold_12_sup_ddpm_false_opt",
+    "claim": "DDPM reports an FID score of 3.17, not 5.17 [Document: diffusion_generative_models.pdf, Page: 1].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 1,
+    "evidence_text": "Our best models obtain an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Numeric false-option rejection should stay SUPPORTED."
+  },
+  {
+    "id": "gold_13_sup_ddpm_table",
+    "claim": "In Table 1, DDIM Fast Sampler achieves a 4.67 FID Score in 50 Steps [Document: diffusion_generative_models.pdf, Page: 1].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 1,
+    "evidence_text": "| Model Architecture | FID Score | Inception Score | Sampling Steps | -> | DDIM Fast Sampler | 4.67 | 9.12 | 50 Steps |",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "table",
+    "notes": "Table row check from Page 1 Table 1."
+  },
+  {
+    "id": "gold_14_sup_resnet_top5",
+    "claim": "On ImageNet-1K, the 152-layer ResNet achieves a 3.57% top-5 error rate [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "evidence_text": "On ImageNet-1K, our 152-layer ResNet achieves a 3.57% top-5 error rate, winning 1st place in ILSVRC 2015.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Exact error rate from Page 1 Abstract."
+  },
+  {
+    "id": "gold_15_sup_resnet_table",
+    "claim": "In Table 1, ResNet-50 Bottleneck has a 22.8% Top-1 Error and 4.1 FLOPs (10^9) [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "evidence_text": "| Model Architecture | Top-1 Error (%) | Top-5 Error (%) | FLOPs (10^9) | -> | ResNet-50 Bottleneck | 22.8 | 6.7 | 4.1 |",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "table",
+    "notes": "Table row check from Page 1 Table 1."
+  },
+  {
+    "id": "gold_16_sup_resnet_fig",
+    "claim": "Figure 1 shows the residual block architecture with an identity shortcut connection skipping two convolution layers [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "evidence_text": "Figure 1: Residual block architecture showing identity shortcut connection skipping two convolution layers.",
+    "expected_label": "SUPPORTED",
+    "chunk_type": "figure_caption",
+    "notes": "Figure caption grounding check."
+  },
+  {
+    "id": "gold_17_part_adam_defaults",
+    "claim": "Adam uses default beta_1 = 0.9 and is universally faster than every optimizer on all vision tasks [Document: adam_optimizer_analysis.pdf, Page: 2].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 2,
+    "evidence_text": "Default recommended settings: alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "beta_1 = 0.9 is supported; universal superiority is unsupported."
+  },
+  {
+    "id": "gold_18_part_adam_regret",
+    "claim": "Adam achieves a theoretical regret bound of O(sqrt(T)) and guarantees zero overfitting on ImageNet [Document: adam_optimizer_analysis.pdf, Page: 2].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 2,
+    "evidence_text": "In online convex optimization settings, Adam achieves a theoretical regret bound of O(sqrt(T)).",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "O(sqrt(T)) is supported; ImageNet overfitting guarantee is fabricated."
+  },
+  {
+    "id": "gold_19_part_attn_bleu",
+    "claim": "Scaled Cosine Attention achieved a BLEU score of 28.4 and was deployed on edge mobile phones [Document: attention_mechanism_study.pdf, Page: 2].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 2,
+    "evidence_text": "The model achieved a BLEU score of 28.4, outperforming the baseline by 1.2 points.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "BLEU 28.4 supported; mobile phone deployment unsupported."
+  },
+  {
+    "id": "gold_20_part_attn_limit",
+    "claim": "The quadratic memory footprint O(n^2) restricts sequence processing beyond 4096 tokens and requires custom ASIC chips [Document: attention_mechanism_study.pdf, Page: 2].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 2,
+    "evidence_text": "1. Quadratic memory footprint O(n^2) restricts sequence processing beyond 4096 tokens.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "4096-token memory limit supported; custom ASIC claim unsupported."
+  },
+  {
+    "id": "gold_21_part_bert_glue",
+    "claim": "BERT obtains a GLUE score of 80.5% and replaced all rule-based search engines in 2019 [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 1,
+    "evidence_text": "BERT obtains state-of-the-art results on 11 natural language processing benchmarks, including GLUE score of 80.5%.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "80.5% GLUE supported; replacing all search engines unsupported."
+  },
+  {
+    "id": "gold_22_part_bert_dropout",
+    "claim": "Dropout with probability 0.1 is applied to all layers and eliminates the need for fine-tuning [Document: bert_pretraining_nlp.pdf, Page: 2].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 2,
+    "evidence_text": "Dropout with probability 0.1 is applied to all layers to regularize representations.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Dropout 0.1 supported; eliminating fine-tuning unsupported."
+  },
+  {
+    "id": "gold_23_part_ddpm_unet",
+    "claim": "The reverse process is parameterized as a U-Net with self-attention and runs in real time at 60 FPS [Document: diffusion_generative_models.pdf, Page: 1].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 1,
+    "evidence_text": "The reverse process p_theta(x_{t-1} | x_t) is learned by a neural network parameterized as a U-Net with self-attention.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "U-Net supported; 60 FPS real-time claim unsupported."
+  },
+  {
+    "id": "gold_24_part_ddpm_a100",
+    "claim": "Diffusion models are trained on 8 NVIDIA A100 GPUs using Adam and require zero data augmentation [Document: diffusion_generative_models.pdf, Page: 2].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 2,
+    "evidence_text": "Models are trained on 8 NVIDIA A100 GPUs using Adam with learning rate 2e-4 and EMA decay rate 0.9999.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "8 A100 GPUs supported; zero augmentation conflicts/unsupported."
+  },
+  {
+    "id": "gold_25_part_resnet_sgd",
+    "claim": "ResNet networks are trained using SGD with momentum 0.9 and are immune to overfitting [Document: resnet_vision_architecture.pdf, Page: 2].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 2,
+    "evidence_text": "Networks are trained using stochastic gradient descent (SGD) with momentum 0.9 and weight decay 0.0001.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "SGD momentum 0.9 supported; immune to overfitting unsupported."
+  },
+  {
+    "id": "gold_26_part_resnet_shortcuts",
+    "claim": "Shortcut connections perform identity mapping without extra parameters and double inference speed on CPUs [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 1,
+    "evidence_text": "Shortcut connections perform identity mapping without introducing extra parameters or computation.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "text",
+    "notes": "Identity mapping supported; doubling CPU speed unsupported."
+  },
+  {
+    "id": "gold_27_part_adam_fig",
+    "claim": "Figure 1 shows Adam navigating saddle points faster than momentum SGD across 100 datasets [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 1,
+    "evidence_text": "Figure 1: Optimization convergence paths showing Adam navigating saddle points faster than standard momentum SGD.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "figure_caption",
+    "notes": "Figure 1 caption supported; 100 datasets extra detail unsupported."
+  },
+  {
+    "id": "gold_28_part_bert_fig",
+    "claim": "Figure 1 compares BERT bidirectional transformer with GPT and shows BERT's 4000-layer stack [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 1,
+    "evidence_text": "Figure 1: Architectural differences comparing BERT bidirectional transformer with OpenAI GPT unidirectional transformer.",
+    "expected_label": "PARTIALLY_SUPPORTED",
+    "chunk_type": "figure_caption",
+    "notes": "BERT vs GPT comparison supported; 4000-layer stack unsupported."
+  },
+  {
+    "id": "gold_29_contra_adam_epochs",
+    "claim": "In Table 1, Standard SGD reached 1% error in 8 Epochs [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 1,
+    "evidence_text": "| Optimizer Method | Test Error (%) | Epochs to 1% Error | Memory Overhead | -> | Standard SGD | 1.85 | 35 Epochs | O(1) |",
+    "expected_label": "CONTRADICTED",
+    "chunk_type": "table",
+    "notes": "Table-row swap: 8 Epochs belongs to Adam Optimizer, Standard SGD took 35 Epochs."
+  },
+  {
+    "id": "gold_30_contra_adam_beta2",
+    "claim": "Default recommended settings for Adam use beta_2 = 0.5 [Document: adam_optimizer_analysis.pdf, Page: 2].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 2,
+    "evidence_text": "Default recommended settings: alpha = 0.001, beta_1 = 0.9, beta_2 = 0.999, and epsilon = 1e-8.",
+    "expected_label": "CONTRADICTED",
+    "chunk_type": "text",
+    "notes": "Numeric contradiction: beta_2 is 0.999, not 0.5."
+  },
+  {
+    "id": "gold_31_contra_attn_bleu",
     "claim": "Scaled Cosine Attention achieved a BLEU score of 31.2 [Document: attention_mechanism_study.pdf, Page: 1].",
-    "doc": "attention_mechanism_study.pdf",
+    "document": "attention_mechanism_study.pdf",
     "page": 1,
+    "evidence_text": "| Model Architecture | BLEU Score | Speedup | Complexity | -> | Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+    "expected_label": "CONTRADICTED",
     "chunk_type": "table",
-    "evidence": "| Model | BLEU | Speedup | Complexity |\n| --- | --- | --- | --- |\n| Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
-    "expected_label": "CONTRADICTED"
+    "notes": "Numeric contradiction: BLEU is 28.4, not 31.2."
   },
   {
-    "id": "gold_contra_2",
-    "claim": "VGG-19 achieved a Top-1 Error of 21.4% [Document: resnet_vision_architecture.pdf, Page: 1].",
-    "doc": "resnet_vision_architecture.pdf",
+    "id": "gold_32_contra_attn_lstm_row",
+    "claim": "In Table 1, Recurrent LSTM Baseline achieved a BLEU Score of 28.4 [Document: attention_mechanism_study.pdf, Page: 1].",
+    "document": "attention_mechanism_study.pdf",
     "page": 1,
+    "evidence_text": "| Model Architecture | BLEU Score | Speedup | Complexity | -> | Recurrent LSTM Baseline | 25.5 | 0.62x | O(n * d^2) |",
+    "expected_label": "CONTRADICTED",
     "chunk_type": "table",
-    "evidence": "| Model | Top-1 Error | FLOPs |\n| --- | --- | --- |\n| VGG-19 | 27.3% | 19.6e9 |\n| ResNet-152 | 21.4% | 11.3e9 |",
-    "expected_label": "CONTRADICTED"
+    "notes": "Table-row swap: Recurrent LSTM Baseline has 25.5, not 28.4."
   },
   {
-    "id": "gold_contra_3",
-    "claim": "Standard SGD reached 1% error in 8 epochs, whereas Adam required 35 epochs [Document: adam_optimizer_analysis.pdf, Page: 1].",
-    "doc": "adam_optimizer_analysis.pdf",
+    "id": "gold_33_contra_bert_mask",
+    "claim": "BERT masks 50% of all WordPiece tokens at random in each input sequence [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
     "page": 1,
+    "evidence_text": "The Masked Language Model (MLM) masks 15% of all WordPiece tokens at random in each input sequence.",
+    "expected_label": "CONTRADICTED",
+    "chunk_type": "text",
+    "notes": "Numeric contradiction: 15%, not 50%."
+  },
+  {
+    "id": "gold_34_contra_bert_table",
+    "claim": "In Table 1, OpenAI GPT achieved a GLUE Score of 88.5 [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 1,
+    "evidence_text": "| Model Architecture | GLUE Score | Parameters (M) | Training Tokens | -> | OpenAI GPT | 72.8 | 117 | 800M Tokens |",
+    "expected_label": "CONTRADICTED",
     "chunk_type": "table",
-    "evidence": "| Optimizer | Epochs to 1% Error | Memory |\n| --- | --- | --- |\n| Adam | 8 | 2*O(d) |\n| Standard SGD | 35 | O(1) |",
-    "expected_label": "CONTRADICTED"
+    "notes": "Table-row swap: 88.5 belongs to RoBERTa-Large, OpenAI GPT scored 72.8."
   },
   {
-    "id": "gold_unsup_1",
-    "claim": "The attention study used label smoothing of 0.1 on WMT14 French-to-English [Document: attention_mechanism_study.pdf, Page: 1].",
-    "doc": "attention_mechanism_study.pdf",
+    "id": "gold_35_contra_ddpm_fid",
+    "claim": "DDPM obtained a state-of-the-art FID score of 5.17 on CIFAR-10 [Document: diffusion_generative_models.pdf, Page: 1].",
+    "document": "diffusion_generative_models.pdf",
     "page": 1,
+    "evidence_text": "Our best models obtain an Inception Score of 9.46 and a state-of-the-art FID score of 3.17 on CIFAR-10.",
+    "expected_label": "CONTRADICTED",
     "chunk_type": "text",
-    "evidence": "Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
-    "expected_label": "UNSUPPORTED"
+    "notes": "Numeric contradiction: FID is 3.17, not 5.17."
   },
   {
-    "id": "gold_unsup_2",
-    "claim": "ResNet-110 achieved 93.5% Top-1 accuracy on CIFAR-100 with cosine annealing [Document: resnet_vision_architecture.pdf, Page: 1].",
-    "doc": "resnet_vision_architecture.pdf",
-    "page": 1,
+    "id": "gold_36_contra_ddpm_steps",
+    "claim": "Standard DDPM reverse sampling requires 50 sequential forward evaluations per image [Document: diffusion_generative_models.pdf, Page: 2].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 2,
+    "evidence_text": "1. Standard reverse sampling requires T = 1000 sequential forward evaluations per single generated image.",
+    "expected_label": "CONTRADICTED",
     "chunk_type": "text",
-    "evidence": "Identity shortcut connections perform identity mapping without introducing extra parameters.",
-    "expected_label": "UNSUPPORTED"
+    "notes": "Numeric contradiction: T = 1000, not 50."
   },
   {
-    "id": "gold_unsup_3",
-    "claim": "The stock market rallied following Federal Reserve rate cuts [Document: diffusion_generative_models.pdf, Page: 1].",
-    "doc": "diffusion_generative_models.pdf",
+    "id": "gold_37_contra_resnet_vgg",
+    "claim": "In Table 1, VGG-19 Baseline achieved a 21.4% Top-1 Error [Document: resnet_vision_architecture.pdf, Page: 1].",
+    "document": "resnet_vision_architecture.pdf",
     "page": 1,
+    "evidence_text": "| Model Architecture | Top-1 Error (%) | Top-5 Error (%) | FLOPs (10^9) | -> | VGG-19 Baseline | 27.3 | 9.0 | 19.6 |",
+    "expected_label": "CONTRADICTED",
+    "chunk_type": "table",
+    "notes": "Table-row swap: 21.4 belongs to ResNet-152 Deep, VGG-19 is 27.3."
+  },
+  {
+    "id": "gold_38_contra_resnet_degrad",
+    "claim": "Degradation in deep networks is caused by vanishing gradients because batch normalization produces zero variance [Document: resnet_vision_architecture.pdf, Page: 2].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 2,
+    "evidence_text": "1. Degradation is not caused by vanishing gradients, as batch normalization ensures nonzero variance.",
+    "expected_label": "CONTRADICTED",
     "chunk_type": "text",
-    "evidence": "The reverse denoising process is parameterized as a U-Net architecture with self-attention.",
-    "expected_label": "UNSUPPORTED"
+    "notes": "Negation polarity contradiction."
+  },
+  {
+    "id": "gold_39_contra_attn_slower",
+    "claim": "Scaled Cosine Attention achieves slower convergence speed by 18.4% on ImageNet-1K [Document: attention_mechanism_study.pdf, Page: 1].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 1,
+    "evidence_text": "Our proposed Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+    "expected_label": "CONTRADICTED",
+    "chunk_type": "text",
+    "notes": "Comparison direction flip (improves vs slower)."
+  },
+  {
+    "id": "gold_40_contra_bert_seqlen",
+    "claim": "BERT pre-training was conducted with sequence length up to 4096 tokens [Document: bert_pretraining_nlp.pdf, Page: 2].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 2,
+    "evidence_text": "Pre-training was conducted on 64 Cloud TPU chips over 4 days with sequence length up to 512 tokens.",
+    "expected_label": "CONTRADICTED",
+    "chunk_type": "text",
+    "notes": "Numeric contradiction: 512 tokens, not 4096."
+  },
+  {
+    "id": "gold_41_unsup_adam_stock",
+    "claim": "Adam was originally designed to forecast NASDAQ stock prices [Document: adam_optimizer_analysis.pdf, Page: 1].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 1,
+    "evidence_text": "Abstract: Adam is an algorithm for first-order gradient-based optimization of stochastic objective functions.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Out-of-scope domain claim."
+  },
+  {
+    "id": "gold_42_unsup_adam_pytorch",
+    "claim": "PyTorch added a distributed Rust backend for Adam in 2024 [Document: adam_optimizer_analysis.pdf, Page: 2].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 2,
+    "evidence_text": "Step size is invariant to gradient rescaling, stabilizing optimization in deep and sparse networks.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Fabricated software release detail."
+  },
+  {
+    "id": "gold_43_unsup_attn_french",
+    "claim": "The attention study applied label smoothing of 0.1 on WMT14 French-to-English [Document: attention_mechanism_study.pdf, Page: 2].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 2,
+    "evidence_text": "We evaluated our model on the GLUE benchmark and WMT 2014 English-to-German translation.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Plausible adversarial ML detail not in text."
+  },
+  {
+    "id": "gold_44_unsup_attn_audio",
+    "claim": "Scaled Cosine Attention was tested on LibriSpeech speech recognition benchmarks [Document: attention_mechanism_study.pdf, Page: 1].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 1,
+    "evidence_text": "Our proposed Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Unsupported dataset claim."
+  },
+  {
+    "id": "gold_45_unsup_bert_squad",
+    "claim": "BERT achieved an F1 score of 93.2 on SQuAD v1.1 question answering [Document: bert_pretraining_nlp.pdf, Page: 1].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 1,
+    "evidence_text": "BERT obtains state-of-the-art results on 11 natural language processing benchmarks, including GLUE score of 80.5%.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Plausible external BERT metric absent from uploaded PDF."
+  },
+  {
+    "id": "gold_46_unsup_bert_multilingual",
+    "claim": "Multilingual BERT supports 104 languages trained on Wikipedia dumps [Document: bert_pretraining_nlp.pdf, Page: 2].",
+    "document": "bert_pretraining_nlp.pdf",
+    "page": 2,
+    "evidence_text": "Dropout with probability 0.1 is applied to all layers to regularize representations.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "External knowledge not in cited page."
+  },
+  {
+    "id": "gold_47_unsup_ddpm_celeba",
+    "claim": "DDPM was evaluated on medical MRI reconstruction in clinical trials [Document: diffusion_generative_models.pdf, Page: 1].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 1,
+    "evidence_text": "Abstract: We present high-quality image synthesis results using diffusion probabilistic models.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Unsupported medical domain claim."
+  },
+  {
+    "id": "gold_48_unsup_ddpm_clip",
+    "claim": "Guidance with CLIP text embeddings improved prompt adherence by 40% [Document: diffusion_generative_models.pdf, Page: 2].",
+    "document": "diffusion_generative_models.pdf",
+    "page": 2,
+    "evidence_text": "Data augmentation includes random horizontal flips and cosine learning rate decay schedules.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Unsupported CLIP guidance claim."
+  },
+  {
+    "id": "gold_49_unsup_resnet_cifar100",
+    "claim": "ResNet-110 achieved 74.8% Top-1 accuracy on CIFAR-100 with cosine annealing [Document: resnet_vision_architecture.pdf, Page: 2].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 2,
+    "evidence_text": "2. Extremely deep networks (e.g. 1000 layers) exhibit slight overfitting on CIFAR-10 without strong regularization.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Plausible adversarial ResNet question not in PDF."
+  },
+  {
+    "id": "gold_50_unsup_resnet_coco",
+    "claim": "ResNet-152 improved Faster R-CNN object detection mAP on PASCAL VOC 2007 [Document: resnet_vision_architecture.pdf, Page: 2].",
+    "document": "resnet_vision_architecture.pdf",
+    "page": 2,
+    "evidence_text": "3. Residual learning does not automatically resolve spatial resolution trade-offs in downstream detection tasks.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Specific detection benchmark score not in PDF."
+  },
+  {
+    "id": "gold_51_unsup_fifa",
+    "claim": "Brazil won the 1994 FIFA World Cup in Pasadena [Document: attention_mechanism_study.pdf, Page: 1].",
+    "document": "attention_mechanism_study.pdf",
+    "page": 1,
+    "evidence_text": "Abstract: We present an empirical analysis of multi-head self-attention mechanisms.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Completely out-of-document world knowledge."
+  },
+  {
+    "id": "gold_52_unsup_invalid_page",
+    "claim": "Adam converges in 1 epoch on ImageNet-22K [Document: adam_optimizer_analysis.pdf, Page: 99].",
+    "document": "adam_optimizer_analysis.pdf",
+    "page": 99,
+    "evidence_text": "Abstract: Adam is an algorithm for first-order gradient-based optimization of stochastic objective functions.",
+    "expected_label": "UNSUPPORTED",
+    "chunk_type": "text",
+    "notes": "Invalid cited page number (Page 99 does not exist)."
   }
 ]

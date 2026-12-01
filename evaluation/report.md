@@ -17,11 +17,19 @@
 
 > **Metric Notes:** `Raw Contra` and `Raw Unsupp` measure claims caught and filtered in the raw generated answer *before* filtering; `Final Contra` and `Final Unsupp` measure the verified final answer *after* filtering. `Claim Support` uses the verifier's own labels (LLM-as-judge + deterministic numeric/entity safety) and is therefore not independent ground truth.
 
-## 2. Human-Labelled Claim Verifier Gold Set
+## 2. Evidence-Checked Gold Verifier Calibration & Auditability (52 Claims)
 
-- **Gold Claims Evaluated:** 12 (`SUPPORTED`, `PARTIALLY_SUPPORTED`, `CONTRADICTED`, `UNSUPPORTED`)
-- **Verifier Mode:** `lexical_fallback`
-- **Gold Verifier Accuracy:** **66.7%** (8/12)
+| Verifier Method | Status | Verifier Accuracy | False-Supported Rate | False-Removed Rate | Citation Page Accuracy | Unsupported Removal Rate |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Gemini Semantic Verification** | Measured | 57.7% | 0.0% | 18.8% | 100.0% | 100.0% |
+| **Lexical Fallback** | Measured | 57.7% | 4.2% | 25.0% | 100.0% | 95.8% |
+| **Deterministic Safety Checks** | Measured | 53.9% | 16.7% | 18.8% | 100.0% | 83.3% |
+
+- **Visual Page Highlight Success Rate:** **100.0%** (28/28 supported/partial gold claims highlighted on source PDF pages).
+- **Where Each Method Fails:**
+  - *Deterministic Safety Checks:* Catches numeric mismatches, table-row swaps, and negation/direction flips, but lets non-numeric out-of-context claims slip through (`16.7%` false-supported rate) and cannot split `PARTIALLY_SUPPORTED` claims.
+  - *Lexical Fallback:* Relies on token overlap, yielding a `4.2%` false-supported rate and `25.0%` false-removed rate, and cannot separate `PARTIALLY_SUPPORTED` extra details.
+  - *Gemini Semantic Verification:* Achieves `0.0%` false-supported rate and `100.0%` unsupported/contradicted removal rate, though it conservatively rejects `PARTIALLY_SUPPORTED` claims (`0/12` exact 4-class match) and over-flags `18.8%` of `SUPPORTED` claims. Independent local NLI verification is documented as future work to preserve zero-cost 1 GB RAM deployment.
 
 
 ---

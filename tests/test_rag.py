@@ -587,6 +587,84 @@ class TestRAGEngine(unittest.TestCase):
                 self.assertIn(req_key, c)
         self.assertNotIn("api_key", str(audit).lower())
 
+    def test_gold_claim_set_schema_and_source_evidence(self):
+        import json
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        gold_path = os.path.join(root_dir, "evaluation", "claim_verification_gold.json")
+        self.assertTrue(os.path.exists(gold_path))
+        with open(gold_path, "r", encoding="utf-8") as f:
+            items = json.load(f)
+
+        self.assertGreaterEqual(len(items), 50)
+        required_keys = {"claim", "document", "page", "evidence_text", "expected_label", "chunk_type", "notes"}
+        valid_labels = {"SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTED", "UNSUPPORTED"}
+        seen_labels = set()
+
+        # Cache extracted PDF text per document
+        doc_cache = {}
+        for it in items:
+            for rk in required_keys:
+                self.assertIn(rk, it, f"Missing {rk} in {it.get('id')}")
+            self.assertIn(it["expected_label"], valid_labels)
+            seen_labels.add(it["expected_label"])
+
+            doc_name = it["document"]
+            pdf_path = os.path.join(root_dir, "sample_docs", doc_name)
+            self.assertTrue(os.path.exists(pdf_path), f"Missing sample PDF: {doc_name}")
+            if doc_name not in doc_cache:
+                pages, tables = rag_engine.extract_document_content(pdf_path)
+                doc_cache[doc_name] = (
+                    " ".join(t for _, t in pages).lower()
+                    + " "
+                    + " ".join(md for _, md, _ in tables).lower()
+                )
+            # For table evidence formatted as 'header -> row', verify the row part is in extracted text
+            ev_check = it["evidence_text"].split("->")[-1].strip().lower()
+            # Normalize whitespace
+            norm_ev = " ".join(ev_check.split())
+            norm_doc = " ".join(doc_cache[doc_name].split())
+            self.assertIn(norm_ev[:40], norm_doc, f"Evidence not found in {doc_name}: {it['id']}")
+
+        self.assertEqual(seen_labels, valid_labels)
+
+    def test_auditability_metrics_and_false_supported_calculation(self):
+        records = [
+            {"expected_label": "SUPPORTED", "predicted_label": "SUPPORTED", "kept": True, "page_accurate": True},
+            {"expected_label": "SUPPORTED", "predicted_label": "UNSUPPORTED", "kept": False, "page_accurate": False},
+            {"expected_label": "CONTRADICTED", "predicted_label": "SUPPORTED", "kept": True, "page_accurate": True},
+            {"expected_label": "UNSUPPORTED", "predicted_label": "UNSUPPORTED", "kept": False, "page_accurate": False},
+        ]
+        m = evaluate.compute_auditability_metrics_from_records(records)
+        self.assertAlmostEqual(m["verifier_accuracy"], 0.5, places=4)
+        self.assertAlmostEqual(m["false_supported_rate"], 0.5, places=4)
+        self.assertAlmostEqual(m["false_removed_rate"], 0.5, places=4)
+        self.assertAlmostEqual(m["citation_page_accuracy"], 1.0, places=4)
+        self.assertAlmostEqual(m["unsupported_claim_removal_rate"], 0.5, places=4)
+
+    def test_highlight_success_rate_on_gold_subset(self):
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sample_dir = os.path.join(root_dir, "sample_docs")
+        subset = [
+            {
+                "document": "attention_mechanism_study.pdf",
+                "page": 1,
+                "evidence_text": "Our proposed Scaled Cosine Attention improves convergence speed by 18.4% on ImageNet-1K.",
+                "expected_label": "SUPPORTED",
+                "chunk_type": "text",
+            },
+            {
+                "document": "attention_mechanism_study.pdf",
+                "page": 1,
+                "evidence_text": "| Model Architecture | BLEU Score | Speedup | Complexity | -> | Scaled Cosine Attention | 28.4 | 1.18x | O(n^2 * d) |",
+                "expected_label": "SUPPORTED",
+                "chunk_type": "table",
+            },
+        ]
+        hl = evaluate.evaluate_highlight_success_rate(subset, corpus_dir=sample_dir)
+        self.assertEqual(hl["total"], 2)
+        self.assertEqual(hl["highlighted"], 2)
+        self.assertEqual(hl["highlight_success_rate"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

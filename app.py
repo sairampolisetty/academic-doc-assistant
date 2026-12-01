@@ -4,6 +4,7 @@ Clean, ChatGPT-inspired interface in black, white, grey, and biscuit tones.
 """
 
 import importlib
+import io
 import json
 import os
 import re
@@ -158,6 +159,9 @@ def init_state():
         "pending_prompt": None,
         "current_prompt": None,
         "is_generating": False,
+        "is_indexing": False,
+        "pending_index_files": None,
+        "pending_index_sample": False,
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -652,6 +656,13 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 [data-testid="stChatInput"] textarea::placeholder {
     color: #A8A29E !important;
 }
+[data-testid="stChatInput"]:has(textarea:disabled) {
+    opacity: 0.55 !important;
+    cursor: not-allowed !important;
+}
+[data-testid="stChatInput"] textarea:disabled {
+    cursor: not-allowed !important;
+}
 [data-testid="stChatInput"] button,
 [data-testid="stChatInputSubmitButton"] {
     width: 32px !important;
@@ -744,6 +755,20 @@ api_key = get_api_key()
 # ---------------------------------------------------------------------------
 # Ingestion & Evidence Helpers
 # ---------------------------------------------------------------------------
+def _clone_uploaded_files(files) -> list:
+    """Copy uploaded file payloads into seeked BytesIO buffers for safe post-rerun indexing."""
+    cloned = []
+    for i, f in enumerate(files or []):
+        name = getattr(f, "name", f"document_{i+1}.pdf")
+        raw = f.getvalue() if hasattr(f, "getvalue") else f.read()
+        if hasattr(f, "seek"):
+            f.seek(0)
+        buf = io.BytesIO(raw)
+        buf.name = name
+        cloned.append(buf)
+    return cloned
+
+
 def index_documents(files, key: str) -> bool:
     all_chunks = []
     all_metas = []
@@ -874,12 +899,13 @@ def render_claim_evidence_panel(evidences: List[Dict[str, Any]], verification_mo
 # Sidebar (260px, #171717, Clean ChatGPT Structure)
 # ---------------------------------------------------------------------------
 use_reranker = True
+is_busy_any = st.session_state.get("is_generating", False) or st.session_state.get("is_indexing", False)
 with st.sidebar:
     # 1. Brand
     st.markdown("<div class='sb-brand'>Academic Document Assistant</div>", unsafe_allow_html=True)
 
     # 2. New chat button
-    if st.button("New chat", use_container_width=True, type="primary"):
+    if st.button("New chat", use_container_width=True, type="primary", disabled=is_busy_any):
         start_new_chat_state(st.session_state)
         st.rerun()
 
@@ -897,21 +923,25 @@ with st.sidebar:
             switch_files = st.file_uploader(
                 "Select PDF", type=["pdf"], accept_multiple_files=True, key="sidebar_switch_pdf"
             )
-            if st.button("Index PDF", disabled=not switch_files, use_container_width=True, type="primary"):
-                if index_documents(switch_files, api_key):
-                    st.rerun()
+            if st.button("Index PDF", disabled=not switch_files or is_busy_any, use_container_width=True, type="primary"):
+                st.session_state.pending_index_files = _clone_uploaded_files(switch_files)
+                st.session_state.pending_index_sample = False
+                st.session_state.is_indexing = True
+                st.rerun()
     else:
         st.markdown(
             "<div class='sb-section'>Documents</div>"
             "<div class='sb-muted'>No document loaded.</div>",
             unsafe_allow_html=True,
         )
-        if st.button("Load sample paper", use_container_width=True):
+        if st.button("Load sample paper", use_container_width=True, disabled=is_busy_any):
             if not api_key:
                 st.error("Please configure your API key first.")
             else:
-                if load_sample_document(api_key):
-                    st.rerun()
+                st.session_state.pending_index_files = None
+                st.session_state.pending_index_sample = True
+                st.session_state.is_indexing = True
+                st.rerun()
 
         sidebar_upload = st.file_uploader(
             "Upload PDF",
@@ -921,9 +951,14 @@ with st.sidebar:
             label_visibility="collapsed",
         )
         if sidebar_upload:
-            if st.button("Index uploaded PDF", type="primary", use_container_width=True):
-                if index_documents(sidebar_upload, api_key):
-                    st.rerun()
+            if st.button("Index uploaded PDF", type="primary", use_container_width=True, disabled=is_busy_any):
+                st.session_state.pending_index_files = _clone_uploaded_files(sidebar_upload)
+                st.session_state.pending_index_sample = False
+                st.session_state.is_indexing = True
+                st.rerun()
+
+    if st.session_state.get("is_indexing"):
+        st.caption("Indexing document text and tables...")
 
     # 4. Recent chats section (always visible, plain text, no bullet dots)
     st.markdown("<div class='sb-section'>Recent chats</div>", unsafe_allow_html=True)
@@ -1071,21 +1106,25 @@ for msg_idx, msg in enumerate(st.session_state.messages):
 # ---------------------------------------------------------------------------
 # Single Bottom Chat Input (Always the Only Input on Screen)
 # ---------------------------------------------------------------------------
-is_busy = st.session_state.get("is_generating", False)
+is_busy = st.session_state.get("is_generating", False) or st.session_state.get("is_indexing", False)
 
 submitted_text = None
 if st.session_state.get("pending_prompt") and not is_busy:
     submitted_text = st.session_state.pending_prompt
     st.session_state.pending_prompt = None
 
+input_placeholder = (
+    "Indexing documents..."
+    if st.session_state.get("is_indexing")
+    else "Ask a question about your documents..."
+)
 typed_input = st.chat_input(
-    "Ask a question about your documents...",
+    input_placeholder,
     key="main_chat_input",
+    disabled=is_busy,
 )
 
-if typed_input:
-    if is_busy:
-        st.stop()
+if typed_input and not is_busy:
     submitted_text = typed_input
 
 if submitted_text and not is_busy:
@@ -1098,6 +1137,22 @@ if submitted_text and not is_busy:
     )
     st.session_state.current_prompt = submitted_text
     st.session_state.is_generating = True
+    st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# Deferred Document Indexing (Runs After Disabled Chat Input Renders)
+# ---------------------------------------------------------------------------
+if st.session_state.get("is_indexing"):
+    try:
+        if st.session_state.get("pending_index_sample"):
+            load_sample_document(api_key)
+        elif st.session_state.get("pending_index_files"):
+            index_documents(st.session_state.pending_index_files, api_key)
+    finally:
+        st.session_state.is_indexing = False
+        st.session_state.pending_index_files = None
+        st.session_state.pending_index_sample = False
     st.rerun()
 
 

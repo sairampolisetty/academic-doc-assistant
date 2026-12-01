@@ -665,6 +665,58 @@ class TestRAGEngine(unittest.TestCase):
         self.assertEqual(hl["highlighted"], 2)
         self.assertEqual(hl["highlight_success_rate"], 1.0)
 
+    def test_recent_chats_one_item_per_conversation_and_new_chat(self):
+        import app as app_mod
+
+        state = {
+            "chat_sessions": [],
+            "current_chat_id": "chat_1",
+            "messages": [],
+            "pending_prompt": None,
+            "current_prompt": None,
+            "is_generating": False,
+        }
+        # Ask 3 questions in the same conversation
+        for q_num in range(1, 4):
+            state["messages"].append({"role": "user", "content": f"Question {q_num} about attention"})
+            app_mod.upsert_chat_session(
+                state["chat_sessions"], state["current_chat_id"], state["messages"], ["attention_mechanism_study.pdf"]
+            )
+            state["messages"].append({"role": "assistant", "content": f"Answer {q_num}"})
+            app_mod.upsert_chat_session(
+                state["chat_sessions"], state["current_chat_id"], state["messages"], ["attention_mechanism_study.pdf"]
+            )
+
+        self.assertEqual(len(state["chat_sessions"]), 1)
+        self.assertEqual(state["chat_sessions"][0]["title"], "Question 1 about attention")
+        self.assertEqual(len(state["chat_sessions"][0]["messages"]), 6)
+
+        # Click New Chat: should NOT add empty chat to Recent Chats yet
+        app_mod.start_new_chat_state(state)
+        app_mod.upsert_chat_session(state["chat_sessions"], state["current_chat_id"], state["messages"], [])
+        self.assertEqual(len(state["chat_sessions"]), 1)
+
+        # Ask 1 question in the new chat -> Recent Chats shows 2 conversations total
+        state["messages"].append({"role": "user", "content": "Second conversation question"})
+        app_mod.upsert_chat_session(state["chat_sessions"], state["current_chat_id"], state["messages"], [])
+        self.assertEqual(len(state["chat_sessions"]), 2)
+
+        # Switch back to first conversation
+        switched = app_mod.switch_to_chat_state(state, "chat_1")
+        self.assertTrue(switched)
+        self.assertEqual(len(state["messages"]), 6)
+
+    def test_ui_palette_and_no_emojis_or_gradients(self):
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root_dir, "app.py"), "r", encoding="utf-8") as f:
+            app_src = f.read()
+        for hex_col in ("#212121", "#171717", "#2F2F2F", "#3A3A3A", "#F5F1E8", "#A8A29E", "#D6C7A8"):
+            self.assertIn(hex_col, app_src)
+        for banned in ("#7c5ef5", "#a78bfa", "#4f46e5", "#6366f1", "#4e8df5", "linear-gradient"):
+            self.assertNotIn(banned.lower(), app_src.lower())
+        for emoji in ("🎓", "➕", "📄", "📁", "💬", "⚙️", "🗑️", "🛡️", "📥", "⚡", "📊", "📌", "📐", "✨"):
+            self.assertNotIn(emoji, app_src)
+
 
 if __name__ == "__main__":
     unittest.main()

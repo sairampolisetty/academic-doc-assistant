@@ -1,16 +1,16 @@
 """
-Academic Document Assistant — Dark Neomorphism Edition.
-Unique neomorphic dark-glass interface with glowing accents.
-Left sidebar drawer | Claim-level citations | Anti-hallucination cutoff.
+Academic Document Assistant.
+Clean, ChatGPT-inspired interface in black, white, grey, and biscuit tones.
 """
 
 import importlib
 import json
 import os
+import re
 import time
-from typing import Any, Dict, List, Tuple
+import uuid
+from typing import Any, Dict, List, Optional
 
-import numpy as np
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -59,7 +59,89 @@ def save_api_key_to_env(key_val: str):
 
 
 # ---------------------------------------------------------------------------
-# State Management
+# Conversation Session Helpers (One Recent Chat per Conversation)
+# ---------------------------------------------------------------------------
+def make_chat_title(first_message: str, max_len: int = 34) -> str:
+    clean = re.sub(r"\s+", " ", (first_message or "")).strip()
+    if not clean:
+        return "Untitled chat"
+    if len(clean) <= max_len:
+        return clean
+    return clean[: max_len - 3].rstrip() + "..."
+
+
+def create_chat_session(active_docs: Optional[List[str]] = None) -> Dict[str, Any]:
+    return {
+        "id": uuid.uuid4().hex[:10],
+        "title": "",
+        "messages": [],
+        "active_docs": list(active_docs or []),
+        "created_at": time.time(),
+    }
+
+
+def upsert_chat_session(
+    sessions: List[Dict[str, Any]],
+    chat_id: str,
+    messages: List[Dict[str, Any]],
+    active_docs: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Stores or updates one entry per conversation in sessions.
+    Does not add empty conversations until the first user message is sent.
+    """
+    first_user_msg = next(
+        (m.get("content", "") for m in messages if m.get("role") == "user" and m.get("content")),
+        "",
+    )
+    if not first_user_msg:
+        return sessions
+
+    title = make_chat_title(first_user_msg)
+    for sess in sessions:
+        if sess.get("id") == chat_id:
+            if not sess.get("title"):
+                sess["title"] = title
+            sess["messages"] = list(messages)
+            sess["active_docs"] = list(active_docs or sess.get("active_docs") or [])
+            return sessions
+
+    sessions.append(
+        {
+            "id": chat_id,
+            "title": title,
+            "messages": list(messages),
+            "active_docs": list(active_docs or []),
+            "created_at": time.time(),
+        }
+    )
+    return sessions
+
+
+def start_new_chat_state(state: Dict[str, Any]) -> None:
+    """Starts a fresh empty conversation without adding it to Recent Chats yet."""
+    state["current_chat_id"] = uuid.uuid4().hex[:10]
+    state["messages"] = []
+    state["pending_prompt"] = None
+    state["current_prompt"] = None
+    state["is_generating"] = False
+
+
+def switch_to_chat_state(state: Dict[str, Any], chat_id: str) -> bool:
+    """Loads a saved conversation from chat_sessions by id."""
+    for sess in state.get("chat_sessions", []):
+        if sess.get("id") == chat_id:
+            state["current_chat_id"] = chat_id
+            state["messages"] = list(sess.get("messages", []))
+            state["pending_prompt"] = None
+            state["current_prompt"] = None
+            state["is_generating"] = False
+            return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# State Initialization
 # ---------------------------------------------------------------------------
 def init_state():
     defaults = {
@@ -70,7 +152,8 @@ def init_state():
         "messages": [],
         "active_docs": [],
         "pdf_store": {},
-        "recent_queries": [],
+        "chat_sessions": [],
+        "current_chat_id": uuid.uuid4().hex[:10],
         "pending_prompt": None,
         "current_prompt": None,
         "is_generating": False,
@@ -83,31 +166,29 @@ def init_state():
 init_state()
 
 # ---------------------------------------------------------------------------
-# Page Configuration — Dark Neomorphism Theme
+# Page Configuration & Quiet ChatGPT-Inspired CSS
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Academic AI",
-    page_icon="🎓",
+    page_title="Academic Document Assistant",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-NEO_CSS = """
+CHATGPT_CSS = """
 <style>
-/* ═══════════════════════════════════════════════════════════════════
-   DARK NEOMORPHISM — Base: #0e0e14, Raise: +shadow, Inset: -shadow
-   Accent: #7c5ef5 / #a78bfa glow
-═══════════════════════════════════════════════════════════════════ */
+/* Palette:
+   App/Main: #212121 | Sidebar: #171717 | Bubble/Input: #2F2F2F
+   Border: #3A3A3A   | Text: #F5F1E8    | Muted: #A8A29E
+   Biscuit: #D6C7A8  | Light Btn Text: #111111
+*/
 
-/* 0. Reset & font */
-*, *::before, *::after { box-sizing: border-box; }
 html, body, [class*="css"] {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #0e0e14 !important;
-    color: #d1d5db !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #212121 !important;
+    color: #F5F1E8 !important;
 }
 
-/* 1. Transparent Streamlit Header (0 layout space, preserves native expand button) */
+/* Transparent header so native sidebar expand button stays accessible with zero dead height */
 header[data-testid="stHeader"],
 .stAppHeader,
 [data-testid="stHeader"],
@@ -116,7 +197,6 @@ header[data-testid="stHeader"],
     border: none !important;
     box-shadow: none !important;
     pointer-events: none !important;
-    height: auto !important;
 }
 [data-testid="stToolbarActions"],
 [data-testid="stMainMenu"],
@@ -125,330 +205,380 @@ header[data-testid="stHeader"],
 [class*="viewerBadge"], [data-testid="manage-app-button"],
 [class*="ProfileButton"], [class*="floatingButton"],
 [data-testid="stStatusWidget"] {
-    display: none !important; visibility: hidden !important;
+    display: none !important;
+    visibility: hidden !important;
 }
 
-/* 2. App background & zero top padding */
+/* Root & Main Surface */
 [data-testid="stAppViewContainer"],
 [data-testid="stAppViewContainer"] > section,
 [data-testid="stMain"],
 .stMain, section.stMain, #Main {
-    background: #0e0e14 !important;
-    padding-top: 0 !important; margin-top: 0 !important;
+    background-color: #212121 !important;
+    padding-top: 0 !important;
+    margin-top: 0 !important;
 }
 
-/* 3. Main block container */
+/* Centered Chat Column (768px max-width, 24px top padding) */
 .stMainBlockContainer,
 [data-testid="stMainBlockContainer"],
 div.block-container,
 .stMain .block-container,
 section.stMain .block-container,
 .main .block-container {
-    max-width: 52rem !important;
+    max-width: 768px !important;
     margin: 0 auto !important;
-    padding-top: 0.9rem !important;
-    padding-bottom: 6.5rem !important;
-    padding-left: 1.5rem !important;
-    padding-right: 1.5rem !important;
-    background: transparent !important;
-}
-@media (max-width: 768px) {
-    .stMainBlockContainer,
-    [data-testid="stMainBlockContainer"],
-    div.block-container { padding: 0.7rem 0.8rem 6.5rem 0.8rem !important; }
+    padding-top: 24px !important;
+    padding-bottom: 96px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    background-color: #212121 !important;
 }
 
-/* Tight vertical rhythm in main area */
-[data-testid="stVerticalBlock"],
-[data-testid="stVerticalBlockBorderWrapper"],
-.stElementContainer { gap: 0.55rem !important; }
+[data-testid="stVerticalBlock"] {
+    gap: 12px !important;
+}
 
-/* 4. SIDEBAR */
+/* Sidebar: 260px on desktop, #171717 background, clean collapse on mobile */
+@media (min-width: 769px) {
+    [data-testid="stSidebar"][aria-expanded="true"],
+    section[data-testid="stSidebar"][aria-expanded="true"] {
+        width: 260px !important;
+        min-width: 260px !important;
+        max-width: 260px !important;
+    }
+}
 [data-testid="stSidebar"],
 section[data-testid="stSidebar"] {
-    background: #0e0e14 !important;
-    border-right: 1px solid rgba(124, 94, 245, 0.12) !important;
+    background-color: #171717 !important;
+    border-right: 1px solid #3A3A3A !important;
 }
-
-/* sidebar header: position to top-right, no dead height */
 [data-testid="stSidebarHeader"], .stSidebarHeader {
     position: absolute !important;
-    top: 0.5rem !important; right: 0.5rem !important;
-    width: auto !important; height: auto !important;
-    min-height: 0 !important; padding: 0 !important; margin: 0 !important;
-    background: transparent !important; z-index: 200 !important;
+    top: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    z-index: 200 !important;
 }
 [data-testid="stSidebarCollapseButton"] button {
-    height: 1.65rem !important; width: 1.65rem !important;
-    padding: 0 !important; margin: 0 !important;
-    background: rgba(124, 94, 245, 0.08) !important;
-    border: 1px solid rgba(124, 94, 245, 0.2) !important;
-    border-radius: 7px !important;
-    display: flex !important; align-items: center !important; justify-content: center !important;
-    transition: all 0.2s ease !important;
+    height: 28px !important;
+    width: 28px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 1px solid #3A3A3A !important;
+    border-radius: 8px !important;
+    color: #A8A29E !important;
 }
 [data-testid="stSidebarCollapseButton"] button:hover {
-    background: rgba(124, 94, 245, 0.18) !important;
-    border-color: #7c5ef5 !important;
-    box-shadow: 0 0 10px rgba(124, 94, 245, 0.3) !important;
+    background-color: #2F2F2F !important;
+    color: #F5F1E8 !important;
 }
-
 [data-testid="stSidebarContent"],
 .stSidebarContent {
-    padding-top: 0.9rem !important;
-    padding-left: 1.15rem !important;
-    padding-right: 1.15rem !important;
-    padding-bottom: 1.2rem !important;
+    padding: 16px 12px !important;
     margin-top: 0 !important;
 }
-[data-testid="stSidebarUserContent"] { padding-top: 0 !important; margin-top: 0 !important; }
-[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.95rem !important; }
-[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] { gap: 0.95rem !important; }
-[data-testid="stSidebar"] .stElementContainer { margin-bottom: 0.1rem !important; }
+[data-testid="stSidebarUserContent"] {
+    padding-top: 0 !important;
+}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+    gap: 8px !important;
+}
 
-/* Sidebar toggle when collapsed (Streamlit 1.67 uses stExpandSidebarButton) */
+/* Expand sidebar button when collapsed */
 [data-testid="stExpandSidebarButton"],
 [data-testid="stSidebarCollapsedControl"],
 [data-testid="collapsedControl"] {
-    display: flex !important; visibility: visible !important;
+    display: flex !important;
+    visibility: visible !important;
     pointer-events: auto !important;
-    position: fixed !important; top: 0.75rem !important; left: 0.75rem !important;
+    position: fixed !important;
+    top: 16px !important;
+    left: 16px !important;
     z-index: 999999 !important;
-    background: #17172a !important;
-    border: 1px solid rgba(124, 94, 245, 0.4) !important;
-    border-radius: 10px !important; padding: 6px 8px !important;
-    box-shadow: 4px 4px 12px rgba(0,0,0,0.6), -2px -2px 6px rgba(255,255,255,0.03),
-                0 0 14px rgba(124, 94, 245, 0.18) !important;
-    transition: all 0.2s ease !important;
+    background-color: #171717 !important;
+    border: 1px solid #3A3A3A !important;
+    border-radius: 8px !important;
+    padding: 6px 8px !important;
+    box-shadow: none !important;
     cursor: pointer !important;
 }
 [data-testid="stExpandSidebarButton"]:hover,
-[data-testid="stSidebarCollapsedControl"]:hover,
-[data-testid="collapsedControl"]:hover {
-    background: #1f1f38 !important;
-    border-color: #7c5ef5 !important;
-    box-shadow: 0 0 18px rgba(124, 94, 245, 0.45), 4px 4px 12px rgba(0,0,0,0.6) !important;
+[data-testid="stSidebarCollapsedControl"]:hover {
+    background-color: #2F2F2F !important;
+    border-color: #A8A29E !important;
 }
 [data-testid="stExpandSidebarButton"] svg,
-[data-testid="stSidebarCollapsedControl"] svg,
-[data-testid="collapsedControl"] svg {
-    fill: #c4b5fd !important;
-    color: #c4b5fd !important;
+[data-testid="stSidebarCollapsedControl"] svg {
+    fill: #F5F1E8 !important;
+    color: #F5F1E8 !important;
 }
 
-/* 5. BUTTONS — Neomorphic Raised */
+/* Buttons: quiet flat monochrome/biscuit, no glow, no gradients */
 div[data-testid="stButton"] button {
-    border-radius: 12px !important;
-    font-size: 0.84rem !important; font-weight: 500 !important;
-    background: #17172a !important;
-    border: 1px solid rgba(124, 94, 245, 0.15) !important;
-    color: #c4b5fd !important;
-    padding: 0.5rem 1rem !important;
-    box-shadow: 4px 4px 10px rgba(0,0,0,0.5), -2px -2px 6px rgba(255,255,255,0.025) !important;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    background-color: transparent !important;
+    border: 1px solid #3A3A3A !important;
+    color: #F5F1E8 !important;
+    padding: 8px 12px !important;
+    box-shadow: none !important;
     text-align: left !important;
+    justify-content: flex-start !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 div[data-testid="stButton"] button:hover {
-    background: #1f1f38 !important;
-    border-color: rgba(124, 94, 245, 0.5) !important;
-    color: #ede9fe !important;
-    box-shadow: 6px 6px 14px rgba(0,0,0,0.6), -2px -2px 6px rgba(255,255,255,0.03),
-                0 0 16px rgba(124, 94, 245, 0.25) !important;
-    transform: translateY(-1px) !important;
+    background-color: #2F2F2F !important;
+    border-color: #A8A29E !important;
+    color: #F5F1E8 !important;
+    box-shadow: none !important;
+    transform: none !important;
 }
-div[data-testid="stButton"] button:active {
-    box-shadow: inset 2px 2px 6px rgba(0,0,0,0.5), inset -1px -1px 3px rgba(255,255,255,0.03) !important;
-    transform: translateY(0) !important;
-}
-/* Primary (New Chat / Index) */
 div[data-testid="stButton"] button[kind="primary"] {
-    background: linear-gradient(135deg, #5b3fd4 0%, #7c5ef5 100%) !important;
-    border: 1px solid rgba(167, 139, 250, 0.3) !important;
-    color: #ffffff !important;
-    box-shadow: 4px 4px 12px rgba(0,0,0,0.5), 0 0 20px rgba(124, 94, 245, 0.3) !important;
+    background-color: #F5F1E8 !important;
+    border: 1px solid #F5F1E8 !important;
+    color: #111111 !important;
+    justify-content: center !important;
+    font-weight: 600 !important;
 }
 div[data-testid="stButton"] button[kind="primary"]:hover {
-    background: linear-gradient(135deg, #6d4fe6 0%, #8d6ef8 100%) !important;
-    box-shadow: 4px 4px 16px rgba(0,0,0,0.6), 0 0 28px rgba(124, 94, 245, 0.45) !important;
+    background-color: #D6C7A8 !important;
+    border-color: #D6C7A8 !important;
+    color: #111111 !important;
 }
 
-/* 6. CHAT INPUT — Neomorphic Inset + Clean Bottom Bar */
+/* Sidebar Recent Chat rows: borderless quiet text rows */
+.recent-chat-row div[data-testid="stButton"] button {
+    border: none !important;
+    background-color: transparent !important;
+    color: #A8A29E !important;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+}
+.recent-chat-row div[data-testid="stButton"] button:hover {
+    background-color: #2F2F2F !important;
+    color: #F5F1E8 !important;
+}
+.recent-chat-active div[data-testid="stButton"] button {
+    border: none !important;
+    background-color: #2F2F2F !important;
+    color: #F5F1E8 !important;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+}
+
+/* Popover & Download buttons */
+[data-testid="stPopover"] button,
+[data-testid="stDownloadButton"] button {
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    background-color: transparent !important;
+    border: 1px solid #3A3A3A !important;
+    color: #A8A29E !important;
+    padding: 6px 12px !important;
+    box-shadow: none !important;
+}
+[data-testid="stPopover"] button:hover,
+[data-testid="stDownloadButton"] button:hover {
+    background-color: #2F2F2F !important;
+    border-color: #A8A29E !important;
+    color: #F5F1E8 !important;
+}
+
+/* Chat Messages: ChatGPT authentic layout */
+[data-testid="stChatMessageAvatarUser"],
+[data-testid="stChatMessageAvatarAssistant"] {
+    display: none !important;
+}
+[data-testid="stChatMessage"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin-bottom: 20px !important;
+}
+/* User message: right-aligned small rounded bubble (#2F2F2F, max 75%) */
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+    margin-left: auto !important;
+    max-width: 75% !important;
+    width: fit-content !important;
+    background-color: #2F2F2F !important;
+    color: #F5F1E8 !important;
+    border-radius: 16px !important;
+    padding: 12px 16px !important;
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+}
+/* Assistant message: left-aligned plain text, 15px, line-height 1.6 */
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
+    width: 100% !important;
+    background: transparent !important;
+    color: #F5F1E8 !important;
+    padding: 0 !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+}
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li {
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+    color: #F5F1E8 !important;
+}
+[data-testid="stChatMessage"] code {
+    color: #D6C7A8 !important;
+    background-color: #2F2F2F !important;
+    padding: 2px 5px !important;
+    border-radius: 4px !important;
+}
+
+/* Quiet text expanders below answers and in sidebar */
+[data-testid="stExpander"] {
+    background-color: transparent !important;
+    border: 1px solid #3A3A3A !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+[data-testid="stExpander"] summary {
+    color: #A8A29E !important;
+    font-size: 13px !important;
+    padding: 8px 12px !important;
+}
+[data-testid="stExpander"] summary:hover {
+    color: #F5F1E8 !important;
+}
+
+/* File Uploader in Sidebar */
+[data-testid="stFileUploader"] {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+[data-testid="stFileUploader"] section {
+    background-color: #212121 !important;
+    border: 1px dashed #3A3A3A !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    min-height: unset !important;
+    box-shadow: none !important;
+}
+[data-testid="stFileUploader"] section small {
+    color: #A8A29E !important;
+    font-size: 11px !important;
+}
+
+/* Bottom Chat Input (ChatGPT centered 768px pill, 16px bottom padding) */
 [data-testid="stBottom"], .stBottom {
-    background: linear-gradient(180deg, rgba(14,14,20,0) 0%, #0e0e14 28%) !important;
-    padding-top: 0.75rem !important;
+    background-color: #212121 !important;
+    padding: 12px 16px 16px 16px !important;
+    border-top: none !important;
 }
 [data-testid="stBottom"] > div {
+    max-width: 768px !important;
+    margin: 0 auto !important;
     background: transparent !important;
 }
 [data-testid="stChatInput"] {
-    border-radius: 18px !important;
-    background: #12121f !important;
-    border: 1px solid rgba(124, 94, 245, 0.25) !important;
-    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.55), inset -2px -2px 5px rgba(255,255,255,0.025),
-                0 8px 24px rgba(0,0,0,0.55) !important;
-    transition: border-color 0.25s, box-shadow 0.25s !important;
+    border-radius: 24px !important;
+    background-color: #2F2F2F !important;
+    border: 1px solid #3A3A3A !important;
+    box-shadow: none !important;
 }
 [data-testid="stChatInput"]:focus-within {
-    border-color: rgba(124, 94, 245, 0.6) !important;
-    box-shadow: inset 3px 3px 8px rgba(0,0,0,0.55), inset -2px -2px 5px rgba(255,255,255,0.025),
-                0 0 22px rgba(124, 94, 245, 0.25) !important;
+    border-color: #D6C7A8 !important;
+    box-shadow: none !important;
 }
-[data-testid="stChatInput"] textarea { color: #e5e7eb !important; }
-[data-testid="stChatInput"] textarea::placeholder { color: #64748b !important; }
-[data-testid="stChatInput"] textarea:disabled { cursor: not-allowed !important; opacity: 0.5 !important; }
-
-/* 7. CHAT MESSAGES */
-[data-testid="stChatMessage"] {
-    border-radius: 16px !important;
-    padding: 0.9rem 1.1rem !important;
-    margin-bottom: 0.8rem !important;
-    border: 1px solid rgba(255,255,255,0.06) !important;
-    background: #12121f !important;
-    box-shadow: 4px 4px 12px rgba(0,0,0,0.45), -2px -2px 6px rgba(255,255,255,0.02) !important;
+[data-testid="stChatInput"] textarea {
+    color: #F5F1E8 !important;
+    font-size: 15px !important;
 }
-
-/* 8. FILE UPLOADER — Clean Neomorphic Dropzone */
-[data-testid="stFileUploader"] { padding: 0 !important; margin: 0 !important; }
-[data-testid="stFileUploader"] section {
-    background: #12121f !important;
-    border: 1px dashed rgba(124, 94, 245, 0.3) !important;
-    border-radius: 12px !important;
-    padding: 0.65rem 0.75rem !important;
-    min-height: unset !important;
-    box-shadow: inset 2px 2px 6px rgba(0,0,0,0.45) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 0.25rem !important;
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #A8A29E !important;
 }
-[data-testid="stFileUploader"] section > div,
-[data-testid="stFileUploaderDropzoneInstructions"] {
-    text-align: center !important;
+[data-testid="stChatInput"] textarea:disabled {
+    cursor: not-allowed !important;
+    opacity: 0.55 !important;
 }
-[data-testid="stFileUploader"] section small,
-[data-testid="stFileUploaderDropzoneInstructions"] span:last-child {
-    font-size: 0.68rem !important;
-    color: #64748b !important;
+/* Send button: small circular light button with dark arrow */
+[data-testid="stChatInput"] button {
+    background-color: #F5F1E8 !important;
+    color: #111111 !important;
+    border-radius: 999px !important;
+}
+[data-testid="stChatInput"] button:hover {
+    background-color: #D6C7A8 !important;
+}
+[data-testid="stChatInput"] button svg {
+    fill: #111111 !important;
+    color: #111111 !important;
 }
 
-/* 9. EXPANDER */
-[data-testid="stExpander"] {
-    background: #12121f !important;
-    border: 1px solid rgba(124, 94, 245, 0.12) !important;
-    border-radius: 12px !important;
-    box-shadow: 3px 3px 8px rgba(0,0,0,0.4) !important;
-}
-[data-testid="stExpander"] summary { color: #a78bfa !important; }
-[data-testid="stExpander"] summary:hover { color: #c4b5fd !important; }
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #171717; }
+::-webkit-scrollbar-thumb { background: #3A3A3A; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #A8A29E; }
 
-/* 10. SCROLLBAR */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #0e0e14; }
-::-webkit-scrollbar-thumb { background: rgba(124, 94, 245, 0.3); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(124, 94, 245, 0.5); }
-
-/* 11. COMPONENT CLASSES */
-
-.neo-card {
-    background: #12121f;
-    border: 1px solid rgba(124, 94, 245, 0.14);
-    border-radius: 14px;
-    padding: 0.8rem 1rem;
-    box-shadow: 5px 5px 12px rgba(0,0,0,0.5), -2px -2px 6px rgba(255,255,255,0.025);
-    display: flex; align-items: flex-start; gap: 11px;
-    transition: all 0.2s ease;
+/* Minimal custom typography classes */
+.sb-brand {
+    font-size: 15px;
+    font-weight: 600;
+    color: #F5F1E8;
+    padding: 4px 28px 12px 2px;
+    letter-spacing: -0.01em;
 }
-.neo-card:hover {
-    border-color: rgba(124, 94, 245, 0.35);
-    box-shadow: 6px 6px 16px rgba(0,0,0,0.6), -2px -2px 6px rgba(255,255,255,0.03),
-                0 0 18px rgba(124, 94, 245, 0.14);
-    transform: translateY(-2px);
+.sb-section {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #A8A29E;
+    margin-top: 8px;
+    margin-bottom: 4px;
 }
-.neo-card-icon {
-    font-size: 1.2rem; line-height: 1;
-    padding: 0.38rem;
-    background: rgba(124, 94, 245, 0.12);
-    border-radius: 10px;
-    border: 1px solid rgba(124, 94, 245, 0.2);
-    flex-shrink: 0;
-}
-.neo-card-title { font-size: 0.86rem; font-weight: 650; color: #ede9fe; margin-bottom: 0.15rem; }
-.neo-card-desc { font-size: 0.75rem; color: #94a3b8; line-height: 1.35; }
-
-.feature-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem;
-    margin: 0 0 0.75rem 0;
-}
-@media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } }
-
-.hero-wrap { text-align: center; padding: 0.5rem 0 0.6rem 0; }
-.hero-badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    background: rgba(124, 94, 245, 0.12);
-    border: 1px solid rgba(124, 94, 245, 0.28);
-    border-radius: 999px; padding: 3px 12px;
-    font-size: 0.67rem; font-weight: 700; letter-spacing: 0.08em;
-    color: #c4b5fd; margin-bottom: 0.55rem;
-    box-shadow: 0 0 12px rgba(124, 94, 245, 0.2);
-}
-.hero-title {
-    font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.15;
-    background: linear-gradient(135deg, #ffffff 25%, #c4b5fd 65%, #a78bfa 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    margin-bottom: 0.45rem;
-}
-.hero-sub {
-    font-size: 0.87rem; color: #94a3b8; line-height: 1.5; max-width: 38rem;
-    margin: 0 auto 0.25rem auto;
-}
-.hero-sub strong { color: #e2e8f0; }
-@media (max-width: 768px) {
-    .hero-title { font-size: 1.45rem; }
-    .hero-sub { font-size: 0.8rem; }
-}
-
-.neo-divider {
+.sb-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(124, 94, 245, 0.22), transparent);
-    margin: 0.35rem 0;
+    background-color: #3A3A3A;
+    margin: 8px 0;
 }
-
-.doc-pill {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0.5rem 1.05rem;
-    background: #12121f;
-    border: 1px solid rgba(124, 94, 245, 0.18);
-    border-radius: 999px;
-    font-size: 0.82rem;
-    box-shadow: 3px 3px 8px rgba(0,0,0,0.4), -2px -2px 5px rgba(255,255,255,0.02);
-    margin-bottom: 0.65rem;
+.sb-muted {
+    font-size: 12px;
+    color: #A8A29E;
+    line-height: 1.4;
 }
-.doc-pill-left { display: flex; align-items: center; gap: 8px; }
-.doc-pill-right { color: #34d399; font-size: 0.75rem; font-weight: 600;
-                  text-shadow: 0 0 8px rgba(52,211,153,0.4); }
-
-.sb-label {
-    font-size: 0.68rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.08em;
-    color: #94a3b8; margin-bottom: 0.15rem;
-    padding-left: 0.1rem;
+.empty-state {
+    text-align: center;
+    padding-top: 48px;
+    padding-bottom: 16px;
 }
-
-.hint-text {
-    text-align: center; font-size: 0.8rem; color: #64748b;
-    padding: 0.35rem 0;
+.empty-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #F5F1E8;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+}
+.empty-sub {
+    font-size: 14px;
+    color: #A8A29E;
+    margin-bottom: 24px;
 }
 </style>
 """
 
-st.markdown(NEO_CSS, unsafe_allow_html=True)
+st.markdown(CHATGPT_CSS, unsafe_allow_html=True)
 
 api_key = get_api_key()
 
 
 # ---------------------------------------------------------------------------
-# Ingestion Helpers
+# Ingestion & Evidence Helpers
 # ---------------------------------------------------------------------------
 def index_documents(files, key: str) -> bool:
     all_chunks = []
@@ -456,7 +586,7 @@ def index_documents(files, key: str) -> bool:
     doc_names = []
     pdf_store = {}
 
-    with st.spinner("Indexing document text and tables into hybrid index..."):
+    with st.spinner("Indexing document text and tables..."):
         for i, f in enumerate(files):
             name = getattr(f, "name", f"document_{i+1}.pdf")
             doc_names.append(name)
@@ -499,12 +629,22 @@ def index_documents(files, key: str) -> bool:
         st.session_state.bm25_index = bm25_idx
         st.session_state.active_docs = doc_names
         st.session_state.pdf_store = pdf_store
-        st.session_state.messages = []
+        start_new_chat_state(st.session_state)
         return True
 
 
+def load_sample_document(key: str) -> bool:
+    sample_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample_docs", "attention_mechanism_study.pdf")
+    if os.path.exists(sample_path):
+        with open(sample_path, "rb") as f:
+            import io
+            buf = io.BytesIO(f.read())
+            buf.name = "attention_mechanism_study.pdf"
+            return index_documents([buf], key)
+    return False
+
+
 def get_pdf_source(doc_name: str):
-    """Returns PDF bytes from session store or local fallback path if present."""
     if not doc_name:
         return None
     store = st.session_state.get("pdf_store", {})
@@ -519,24 +659,23 @@ def get_pdf_source(doc_name: str):
 
 
 def render_claim_evidence_panel(evidences: List[Dict[str, Any]], verification_mode: str, msg_key: str):
-    """Renders the Claim Evidence panel with on-demand visual PDF page highlighting."""
-    with st.expander(f"Claim Evidence ({len(evidences)}) • {verification_mode}"):
+    with st.expander(f"Claim Evidence ({len(evidences)}) - {verification_mode}"):
         for ev_idx, ev in enumerate(evidences):
             c_type = ev.get("chunk_type", "text")
             ev_vmode = ev.get("verification_mode", verification_mode)
-            score_str = f" • score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
+            score_str = f", score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
             doc_name = ev.get("document", "")
             page_num = ev.get("page", 1)
             st.markdown(
                 f"**{ev.get('support_label', 'SUPPORTED')}** — "
                 f"`[Document: {doc_name}, Page: {page_num}]` "
-                f"*(type: {c_type} • {ev_vmode}{score_str})*"
+                f"*(type: {c_type}, {ev_vmode}{score_str})*"
             )
-            st.markdown(f"> **Claim:** {ev.get('claim', '')}")
+            st.markdown(f"Claim: {ev.get('claim', '')}")
             st.caption(f"Evidence: {ev.get('evidence_text', '')[:320]}")
 
             show_page = st.toggle(
-                "📄 View page evidence",
+                "View page evidence",
                 value=False,
                 key=f"view_pg_{msg_key}_{ev_idx}",
             )
@@ -558,101 +697,47 @@ def render_claim_evidence_panel(evidences: List[Dict[str, Any]], verification_mo
                             st.caption(render_res["message"])
                         st.image(
                             render_res["image_bytes"],
-                            caption=f"{doc_name} — Page {page_num}",
+                            caption=f"{doc_name} - Page {page_num}",
                             use_container_width=True,
                         )
                     else:
                         st.warning(render_res["message"])
-            st.divider()
-
-
-def load_sample_document(key: str) -> bool:
-    sample_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample_docs", "attention_mechanism_study.pdf")
-    if os.path.exists(sample_path):
-        with open(sample_path, "rb") as f:
-            import io
-            buf = io.BytesIO(f.read())
-            buf.name = "attention_mechanism_study.pdf"
-            return index_documents([buf], key)
-    return False
+            if ev_idx < len(evidences) - 1:
+                st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
-# Left Sidebar — Neomorphic Panel
+# Sidebar (260px, #171717, Clean Text Controls)
 # ---------------------------------------------------------------------------
 use_reranker = True
 with st.sidebar:
-    # Brand
-    st.markdown(
-        """
-        <div style='display:flex;align-items:center;gap:10px;
-                    padding:0.3rem 0 0.9rem 0;padding-right:2.4rem;'>
-            <div style='width:34px;height:34px;border-radius:10px;
-                        background:linear-gradient(135deg,#5b3fd4,#7c5ef5);
-                        display:flex;align-items:center;justify-content:center;
-                        font-size:1.1rem;flex-shrink:0;
-                        box-shadow:0 0 16px rgba(124,94,245,0.4),
-                                   4px 4px 10px rgba(0,0,0,0.5);'>🎓</div>
-            <div>
-                <div style='font-weight:700;font-size:0.95rem;
-                            color:#ede9fe;letter-spacing:-0.02em;line-height:1.2;'>
-                    Academic AI</div>
-                <div style='font-size:0.63rem;color:#7c5ef5;
-                            font-weight:700;letter-spacing:0.08em;'>
-                    GROUNDED RAG</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown("<div class='sb-brand'>Academic Document Assistant</div>", unsafe_allow_html=True)
 
-    # New Chat
-    if st.button("＋  New Chat", use_container_width=True, type="primary"):
-        st.session_state.messages = []
-        st.session_state.pending_prompt = None
-        st.session_state.current_prompt = None
-        st.session_state.is_generating = False
+    if st.button("New chat", use_container_width=True, type="primary"):
+        start_new_chat_state(st.session_state)
         st.rerun()
 
-    st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
-
-    # Documents
-    st.markdown(
-        "<div class='sb-label'>Documents & Papers</div>"
-        "<div style='font-size:0.78rem;color:#94a3b8;line-height:1.4;margin-top:0.2rem;'>"
-        "Load the sample paper or upload your own PDF:</div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
+    st.markdown("<div class='sb-section'>Documents</div>", unsafe_allow_html=True)
 
     if st.session_state.active_docs:
         doc_name = st.session_state.active_docs[0]
-        short_name = doc_name[:26] + ("…" if len(doc_name) > 26 else "")
+        short_name = doc_name[:28] + ("..." if len(doc_name) > 28 else "")
         st.markdown(
-            f"""
-            <div style='background:#12121f;border:1px solid rgba(124,94,245,0.22);
-                        border-radius:12px;padding:0.7rem 0.85rem;
-                        box-shadow:4px 4px 10px rgba(0,0,0,0.5),-2px -2px 5px rgba(255,255,255,0.02);'>
-                <div style='font-size:0.82rem;font-weight:600;color:#ede9fe;
-                            margin-bottom:0.25rem;word-break:break-all;'>📄 {short_name}</div>
-                <div style='display:flex;align-items:center;justify-content:space-between;
-                            font-size:0.72rem;color:#94a3b8;'>
-                    <span>{len(st.session_state.chunks)} passages</span>
-                    <span style='color:#34d399;font-weight:600;
-                                 text-shadow:0 0 8px rgba(52,211,153,0.4);'>● Active</span>
-                </div>
-            </div>
-            """,
+            f"<div style='font-size:13px;color:#F5F1E8;font-weight:500;'>{short_name}</div>"
+            f"<div class='sb-muted'>{len(st.session_state.chunks)} passages indexed</div>",
             unsafe_allow_html=True,
         )
-        with st.popover("📁 Switch / Upload PDF", use_container_width=True):
+        with st.popover("Upload or switch PDF", use_container_width=True):
             switch_files = st.file_uploader(
                 "Select PDF", type=["pdf"], accept_multiple_files=True, key="sidebar_switch_pdf"
             )
-            if st.button("Index Paper", disabled=not switch_files, use_container_width=True, type="primary"):
+            if st.button("Index PDF", disabled=not switch_files, use_container_width=True, type="primary"):
                 if index_documents(switch_files, api_key):
                     st.rerun()
     else:
-        if st.button("📄  Load Sample Paper", use_container_width=True):
+        st.markdown("<div class='sb-muted'>No document loaded.</div>", unsafe_allow_html=True)
+        if st.button("Load sample paper", use_container_width=True):
             if not api_key:
                 st.error("Please configure your API key first.")
             else:
@@ -667,175 +752,102 @@ with st.sidebar:
             label_visibility="collapsed",
         )
         if sidebar_upload:
-            if st.button("Index Uploaded PDF", type="primary", use_container_width=True):
+            if st.button("Index uploaded PDF", type="primary", use_container_width=True):
                 if index_documents(sidebar_upload, api_key):
                     st.rerun()
 
-    # Recent queries
-    if st.session_state.recent_queries:
-        st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
-        st.markdown("<div class='sb-label'>Recent Chats</div>", unsafe_allow_html=True)
-        for q in reversed(st.session_state.recent_queries[-5:]):
-            short_q = q[:26] + ("…" if len(q) > 26 else "")
-            if st.button(f"💬  {short_q}", key=f"hist_{hash(q)}", use_container_width=True):
-                st.session_state.pending_prompt = q
+    # Recent Chats (one item per conversation)
+    if st.session_state.chat_sessions:
+        st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
+        st.markdown("<div class='sb-section'>Recent chats</div>", unsafe_allow_html=True)
+        for sess in reversed(st.session_state.chat_sessions):
+            sess_id = sess["id"]
+            is_active = sess_id == st.session_state.current_chat_id
+            row_cls = "recent-chat-active" if is_active else "recent-chat-row"
+            st.markdown(f"<div class='{row_cls}'>", unsafe_allow_html=True)
+            if st.button(sess["title"], key=f"chat_nav_{sess_id}", use_container_width=True):
+                switch_to_chat_state(st.session_state, sess_id)
                 st.rerun()
+            st.markdown("</div>", unsafe_allow_html=True)
 
-    st.markdown("<div class='neo-divider'></div>", unsafe_allow_html=True)
+    st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
-    # Settings
-    with st.expander("⚙️  Settings"):
+    with st.expander("Settings"):
         use_reranker = st.toggle(
-            "Use Reranker",
+            "Use reranker",
             value=True,
-            help="Cross-Encoder reranking for higher precision. Falls back gracefully if unavailable.",
+            help="Cross-Encoder reranking if available, otherwise lightweight fallback.",
         )
         engine_label = "Cross-Encoder" if CROSS_ENCODER_AVAILABLE else "Lightweight Fallback"
-        st.caption(f"Engine: `{engine_label}`")
-        if st.button("🗑  Clear chat", use_container_width=True):
-            st.session_state.messages = []
-            st.session_state.recent_queries = []
-            st.session_state.pending_prompt = None
-            st.session_state.current_prompt = None
+        st.caption(f"Engine: {engine_label}")
+        if st.button("Clear all chats", use_container_width=True):
+            st.session_state.chat_sessions = []
+            start_new_chat_state(st.session_state)
             st.rerun()
 
 
 # ---------------------------------------------------------------------------
-# API Key Gate — Neomorphic
+# API Key Gate
 # ---------------------------------------------------------------------------
 if not api_key:
     st.markdown(
-        """
-        <div style='text-align:center;padding:3rem 1rem 1.5rem 1rem;'>
-            <div style='width:60px;height:60px;border-radius:16px;
-                        background:linear-gradient(135deg,#5b3fd4,#7c5ef5);
-                        display:inline-flex;align-items:center;justify-content:center;
-                        font-size:1.8rem;margin-bottom:1.2rem;
-                        box-shadow:0 0 28px rgba(124,94,245,0.4),
-                                   8px 8px 20px rgba(0,0,0,0.6);'>🎓</div>
-            <h1 style='font-size:1.9rem;font-weight:800;letter-spacing:-0.04em;
-                        background:linear-gradient(135deg,#fff 30%,#c4b5fd 70%,#a78bfa);
-                        -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-                        margin-bottom:0.5rem;'>Academic AI</h1>
-            <p style='color:#374151;font-size:0.9rem;max-width:28rem;margin:0 auto 2rem auto;'>
-                Connect your free Gemini API key to activate grounded academic RAG
-                with claim-level page citations.
-            </p>
-        </div>
-        """,
+        "<div class='empty-state'>"
+        "<div class='empty-title'>Academic Document Assistant</div>"
+        "<div class='empty-sub'>Connect your Gemini API key to start asking grounded questions.</div>"
+        "</div>",
         unsafe_allow_html=True,
     )
     with st.form("api_key_form"):
         key_input = st.text_input(
-            "Gemini API Key", type="password", placeholder="Paste your AIzaSy… key here"
+            "Gemini API Key", type="password", placeholder="Paste your Gemini API key"
         )
-        submitted = st.form_submit_button("Activate →", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("Save and continue", type="primary", use_container_width=True)
         if submitted and key_input.strip():
             save_api_key_to_env(key_input)
             st.rerun()
     st.markdown(
-        "<p style='text-align:center;font-size:0.82rem;color:#374151;margin-top:0.8rem;'>"
-        "Get a free key at "
-        "<a href='https://aistudio.google.com' target='_blank' style='color:#a78bfa;'>aistudio.google.com</a>"
-        " — takes 60 seconds, no card needed.</p>",
+        "<div style='text-align:center;font-size:13px;color:#A8A29E;margin-top:8px;'>"
+        "Get a free key at <a href='https://aistudio.google.com' target='_blank' style='color:#D6C7A8;'>aistudio.google.com</a>."
+        "</div>",
         unsafe_allow_html=True,
     )
     st.stop()
 
 
 # ---------------------------------------------------------------------------
-# Main Chat Area — Neomorphic
+# Main Chat Area (768px centered column)
 # ---------------------------------------------------------------------------
-
-# Active doc pill
-if st.session_state.active_docs:
-    active_paper_name = st.session_state.active_docs[0]
-    short_active = active_paper_name[:42] + ("…" if len(active_paper_name) > 42 else "")
-    st.markdown(
-        f"""
-        <div class='doc-pill'>
-            <div class='doc-pill-left'>
-                <span style='font-size:0.95rem;'>📄</span>
-                <span style='color:#e9d5ff;font-weight:600;font-size:0.82rem;'>{short_active}</span>
-                <span style='color:#374151;font-size:0.75rem;'>{len(st.session_state.chunks)} passages</span>
-            </div>
-            <div class='doc-pill-right'>⬡ Grounded Mode</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-# Hero empty-state showcase
 if not st.session_state.messages and not st.session_state.get("is_generating"):
-    st.markdown(
-        """
-        <div class='hero-wrap'>
-            <div class='hero-badge'>✦ NEXT-GEN SCIENTIFIC RAG</div>
-            <h1 class='hero-title'>Grounded Academic Intelligence</h1>
-            <p class='hero-sub'>
-                Ask anything from your research papers with <strong>claim-level page citations</strong>,
-                <strong>table-aware retrieval</strong>, and <strong>zero-hallucination guardrails</strong>.
-            </p>
-        </div>
-
-        <div class='feature-grid'>
-            <div class='neo-card'>
-                <div class='neo-card-icon'>⚡</div>
-                <div>
-                    <div class='neo-card-title'>Hybrid RRF Retrieval</div>
-                    <div class='neo-card-desc'>Dense semantic vectors fused with exact BM25 keyword matching via Reciprocal Rank Fusion.</div>
-                </div>
-            </div>
-            <div class='neo-card'>
-                <div class='neo-card-icon'>📊</div>
-                <div>
-                    <div class='neo-card-title'>Table-Aware Indexing</div>
-                    <div class='neo-card-desc'>Extracts multi-column PDF tables into Markdown and makes them fully searchable.</div>
-                </div>
-            </div>
-            <div class='neo-card'>
-                <div class='neo-card-icon'>📌</div>
-                <div>
-                    <div class='neo-card-title'>Claim-Level Citations</div>
-                    <div class='neo-card-desc'>Every fact verified and cited: <code style='color:#a78bfa;background:rgba(124,94,245,0.12);padding:1px 4px;border-radius:4px;'>[Doc, Page N]</code></div>
-                </div>
-            </div>
-            <div class='neo-card'>
-                <div class='neo-card-icon'>🛡️</div>
-                <div>
-                    <div class='neo-card-title'>Anti-Hallucination Cutoff</div>
-                    <div class='neo-card-desc'>Cosine similarity threshold (0.38) forces honest abstention on unknowns.</div>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
     if not st.session_state.chunks:
         st.markdown(
-            "<div class='hint-text'>☜ Open the sidebar to load a sample paper or upload your PDF</div>",
+            "<div class='empty-state'>"
+            "<div class='empty-title'>Academic Document Assistant</div>"
+            "<div class='empty-sub'>Load the sample paper or upload a PDF from the sidebar to begin.</div>"
+            "</div>",
             unsafe_allow_html=True,
         )
     else:
+        doc_label = st.session_state.active_docs[0] if st.session_state.active_docs else "document"
         st.markdown(
-            "<div style='font-size:0.75rem;font-weight:700;text-transform:uppercase;"
-            "letter-spacing:0.07em;color:#374151;margin:0.6rem 0 0.4rem 0;'>Try a question:</div>",
+            f"<div class='empty-state'>"
+            f"<div class='empty-title'>Ask about {doc_label}</div>"
+            f"<div class='empty-sub'>Answers are verified against cited pages with abstention control.</div>"
+            f"</div>",
             unsafe_allow_html=True,
         )
         col_s1, col_s2 = st.columns(2)
         with col_s1:
-            if st.button("📐 Mathematical formulation of attention", use_container_width=True):
+            if st.button("Mathematical formulation of attention", use_container_width=True):
                 st.session_state.pending_prompt = "What is the mathematical formulation of attention?"
                 st.rerun()
-            if st.button("📊 Summarize Table 1 benchmark results", use_container_width=True):
+            if st.button("Summarize Table 1 benchmark results", use_container_width=True):
                 st.session_state.pending_prompt = "Summarize the benchmark results and speedup in Table 1."
                 st.rerun()
         with col_s2:
-            if st.button("⚙️ Optimizer & training hyperparameters", use_container_width=True):
+            if st.button("Optimizer and training hyperparameters", use_container_width=True):
                 st.session_state.pending_prompt = "What optimizer and hyperparameters were used for training?"
                 st.rerun()
-            if st.button("⚠️ Computational limitations of the model", use_container_width=True):
+            if st.button("Computational limitations of the model", use_container_width=True):
                 st.session_state.pending_prompt = "What are the computational limitations of this self-attention architecture?"
                 st.rerun()
 
@@ -850,18 +862,18 @@ for msg_idx, msg in enumerate(st.session_state.messages):
         st.markdown(msg["content"])
         if msg["role"] == "assistant":
             if msg.get("abstention_reason"):
-                st.caption(f"🛡️ {msg['abstention_reason']}")
+                st.caption(msg["abstention_reason"])
             if msg.get("evidences"):
                 v_mode = msg.get("verification_mode", "semantic")
                 render_claim_evidence_panel(msg["evidences"], v_mode, f"hist_{msg_idx}")
             if msg.get("sources"):
-                ret_mode_str = f" • {msg['retrieval_mode']}" if msg.get("retrieval_mode") else ""
+                ret_mode_str = f" - {msg['retrieval_mode']}" if msg.get("retrieval_mode") else ""
                 with st.expander(f"Verified Sources ({len(msg['sources'])}){ret_mode_str}"):
                     for text, meta, rrf_score, cos_score in msg["sources"]:
                         badge = " [Table]" if meta.get("chunk_type") == "table" else (" [Figure Caption]" if meta.get("chunk_type") == "figure_caption" else "")
-                        st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
+                        st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — Relevance: {cos_score:.2f}")
                         st.caption(text[:300] + ("..." if len(text) > 300 else ""))
-                        st.divider()
+                        st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
             if msg_idx == last_assistant_idx and (msg.get("audit_claims") is not None or msg.get("abstention_reason")):
                 audit_payload = build_citation_audit_export(
                     question=msg.get("question", ""),
@@ -871,7 +883,7 @@ for msg_idx, msg in enumerate(st.session_state.messages):
                     abstention_reason=msg.get("abstention_reason"),
                 )
                 st.download_button(
-                    label="📥 Export Citation Audit (JSON)",
+                    label="Export Citation Audit (JSON)",
                     data=json.dumps(audit_payload, indent=2),
                     file_name="citation_audit_report.json",
                     mime="application/json",
@@ -890,7 +902,7 @@ if st.session_state.get("pending_prompt") and not is_busy:
     st.session_state.pending_prompt = None
 
 typed_input = st.chat_input(
-    "Assistant is researching…" if is_busy else "Ask a question about your documents…",
+    "Generating and verifying claims..." if is_busy else "Ask a question about your documents...",
     disabled=is_busy,
 )
 
@@ -901,15 +913,19 @@ if typed_input:
 
 if submitted_text and not is_busy:
     st.session_state.messages.append({"role": "user", "content": submitted_text})
-    if submitted_text not in st.session_state.recent_queries:
-        st.session_state.recent_queries.append(submitted_text)
+    upsert_chat_session(
+        st.session_state.chat_sessions,
+        st.session_state.current_chat_id,
+        st.session_state.messages,
+        st.session_state.active_docs,
+    )
     st.session_state.current_prompt = submitted_text
     st.session_state.is_generating = True
     st.rerun()
 
 
 # ---------------------------------------------------------------------------
-# Assistant Generation Engine
+# Assistant Generation Engine (Buffered & Verified Before Display)
 # ---------------------------------------------------------------------------
 if st.session_state.get("is_generating") and st.session_state.get("current_prompt"):
     prompt_to_answer = st.session_state.current_prompt
@@ -919,9 +935,8 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
         retrieved_triples = []
         retrieval_mode = "Direct Response"
 
-        # Hybrid Retrieval
         if st.session_state.chunks:
-            with st.spinner("Searching documents & verifying citations…"):
+            with st.spinner("Searching documents and verifying claims..."):
                 q_vec = embed_single_query(prompt_to_answer, api_key)
                 top_k = 4
                 candidate_k = top_k * 2 if use_reranker else top_k
@@ -957,7 +972,6 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             else:
                 retrieval_mode += " [Low Confidence]"
 
-        # Buffer streamed generation and verify claims BEFORE displaying any text
         with st.spinner("Generating and verifying claims..."):
             try:
                 stream = generate_grounded_answer_stream(
@@ -981,7 +995,6 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             if not raw_answer or not isinstance(raw_answer, str):
                 raw_answer = IDONTKNOW
 
-            # Claim-level semantic citation verification & evidence extraction
             final_answer = raw_answer
             cit_stats: Dict[str, Any] = {}
             if retrieved_triples and not raw_answer.startswith(IDONTKNOW):
@@ -1007,20 +1020,19 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
         verification_mode = cit_stats.get("verification_mode", "semantic_gemini")
 
         if abstention_reason:
-            st.caption(f"🛡️ {abstention_reason}")
+            st.caption(abstention_reason)
 
         if evidences and is_valid_answer:
             render_claim_evidence_panel(evidences, verification_mode, "live")
 
         if sources and is_valid_answer:
-            with st.expander(f"Verified Sources ({len(sources)}) • {retrieval_mode}"):
+            with st.expander(f"Verified Sources ({len(sources)}) - {retrieval_mode}"):
                 for text, meta, rrf_score, cos_score in sources:
                     badge = " [Table]" if meta.get("chunk_type") == "table" else (" [Figure Caption]" if meta.get("chunk_type") == "figure_caption" else "")
-                    st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
+                    st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — Relevance: {cos_score:.2f}")
                     st.caption(text[:300] + ("..." if len(text) > 300 else ""))
-                    st.divider()
+                    st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
-        # Save assistant message (backward-compatible extension)
         st.session_state.messages.append({
             "role": "assistant",
             "content": final_answer,
@@ -1032,48 +1044,13 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             "verification_mode": verification_mode,
             "abstention_reason": abstention_reason,
         })
+        upsert_chat_session(
+            st.session_state.chat_sessions,
+            st.session_state.current_chat_id,
+            st.session_state.messages,
+            st.session_state.active_docs,
+        )
 
-    # Reset generation locks
     st.session_state.current_prompt = None
     st.session_state.is_generating = False
     st.rerun()
-
-
-# Auto-scroll & clean cloud badges
-st.html(
-    """
-    <div id="chat-bottom-anchor"></div>
-    <script>
-    (function() {
-        function scrollDown() {
-            var el = document.getElementById('chat-bottom-anchor');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }
-        scrollDown();
-
-        function removeCloudBadges() {
-            var sels = ['#MainMenu','footer','[data-testid="stFooter"]','.stDeployButton',
-                        '.stAppDeployButton','[data-testid="manage-app-button"]',
-                        '[class*="viewerBadge"]','[class*="ViewerBadge"]','[class*="manageApp"]',
-                        '[class*="ProfileButton"]','[class*="floatingButton"]','[class*="HostBadge"]'];
-            var docs = [document];
-            try { if (window.parent && window.parent.document !== document) docs.push(window.parent.document); } catch(e) {}
-            docs.forEach(function(doc) {
-                var oldBtn = doc.getElementById('neo-drawer-toggle');
-                if (oldBtn) oldBtn.remove();
-                sels.forEach(function(sel) {
-                    try {
-                        doc.querySelectorAll(sel).forEach(function(el) {
-                            el.style.setProperty('display','none','important');
-                            el.style.setProperty('visibility','hidden','important');
-                        });
-                    } catch(e) {}
-                });
-            });
-        }
-        removeCloudBadges();
-        setInterval(removeCloudBadges, 1200);
-    })();
-    </script>
-    """
-)

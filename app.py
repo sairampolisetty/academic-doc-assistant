@@ -63,6 +63,7 @@ def save_api_key_to_env(key_val: str):
 # ---------------------------------------------------------------------------
 def make_chat_title(first_message: str, max_len: int = 34) -> str:
     clean = re.sub(r"\s+", " ", (first_message or "")).strip()
+    clean = re.sub(r"^[•\-·\s]+", "", clean).strip()
     if not clean:
         return "Untitled chat"
     if len(clean) <= max_len:
@@ -177,14 +178,14 @@ st.set_page_config(
 CHATGPT_CSS = """
 <style>
 /* Palette:
-   App/Main: #212121 | Sidebar: #171717 | Bubble/Input: #2F2F2F
-   Border: #3A3A3A   | Text: #F5F1E8    | Muted: #A8A29E
-   Biscuit: #D6C7A8  | Light Btn Text: #111111
+   Main/Sidebar: #000000 | Input: #1F1F1F | Input Border: #2F2F2F
+   User Bubble: #2F2F2F  | Text: #F5F1E8  | Muted: #A8A29E
+   Biscuit: #D6C7A8      | Light Btn Text: #111111
 */
 
-html, body, [class*="css"] {
+html, body, .stApp, [class*="css"] {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background-color: #212121 !important;
+    background-color: #000000 !important;
     color: #F5F1E8 !important;
 }
 
@@ -214,32 +215,33 @@ header[data-testid="stHeader"],
 [data-testid="stAppViewContainer"] > section,
 [data-testid="stMain"],
 .stMain, section.stMain, #Main {
-    background-color: #212121 !important;
+    background-color: #000000 !important;
     padding-top: 0 !important;
     margin-top: 0 !important;
 }
 
-/* Centered Chat Column (768px max-width, 24px top padding) */
+/* Centered Chat Column (720px max-width, 24px top padding) */
 .stMainBlockContainer,
 [data-testid="stMainBlockContainer"],
 div.block-container,
 .stMain .block-container,
 section.stMain .block-container,
 .main .block-container {
-    max-width: 768px !important;
+    max-width: 720px !important;
+    width: 100% !important;
     margin: 0 auto !important;
     padding-top: 24px !important;
-    padding-bottom: 96px !important;
+    padding-bottom: 104px !important;
     padding-left: 16px !important;
     padding-right: 16px !important;
-    background-color: #212121 !important;
+    background-color: #000000 !important;
 }
 
 [data-testid="stVerticalBlock"] {
     gap: 12px !important;
 }
 
-/* Sidebar: 260px on desktop, #171717 background, clean collapse on mobile */
+/* Sidebar: 260px on desktop, #000000 background, clean collapse on mobile */
 @media (min-width: 769px) {
     [data-testid="stSidebar"][aria-expanded="true"],
     section[data-testid="stSidebar"][aria-expanded="true"] {
@@ -250,8 +252,8 @@ section.stMain .block-container,
 }
 [data-testid="stSidebar"],
 section[data-testid="stSidebar"] {
-    background-color: #171717 !important;
-    border-right: 1px solid #3A3A3A !important;
+    background-color: #000000 !important;
+    border-right: 1px solid #1F1F1F !important;
 }
 [data-testid="stSidebarHeader"], .stSidebarHeader {
     position: absolute !important;
@@ -270,12 +272,12 @@ section[data-testid="stSidebar"] {
     width: 28px !important;
     padding: 0 !important;
     background: transparent !important;
-    border: 1px solid #3A3A3A !important;
+    border: 1px solid #2F2F2F !important;
     border-radius: 8px !important;
     color: #A8A29E !important;
 }
 [data-testid="stSidebarCollapseButton"] button:hover {
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     color: #F5F1E8 !important;
 }
 [data-testid="stSidebarContent"],
@@ -314,8 +316,8 @@ section[data-testid="stSidebar"] {
     top: 16px !important;
     left: 16px !important;
     z-index: 999999 !important;
-    background-color: #171717 !important;
-    border: 1px solid #3A3A3A !important;
+    background-color: #000000 !important;
+    border: 1px solid #2F2F2F !important;
     border-radius: 8px !important;
     padding: 6px 8px !important;
     box-shadow: none !important;
@@ -323,7 +325,7 @@ section[data-testid="stSidebar"] {
 }
 [data-testid="stExpandSidebarButton"]:hover,
 [data-testid="stSidebarCollapsedControl"]:hover {
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     border-color: #A8A29E !important;
 }
 [data-testid="stExpandSidebarButton"] svg,
@@ -338,7 +340,7 @@ div[data-testid="stButton"] button {
     font-size: 13px !important;
     font-weight: 500 !important;
     background-color: transparent !important;
-    border: 1px solid #3A3A3A !important;
+    border: 1px solid #2F2F2F !important;
     color: #F5F1E8 !important;
     padding: 8px 12px !important;
     box-shadow: none !important;
@@ -347,7 +349,7 @@ div[data-testid="stButton"] button {
     transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 div[data-testid="stButton"] button:hover {
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     border-color: #A8A29E !important;
     color: #F5F1E8 !important;
     box-shadow: none !important;
@@ -365,27 +367,31 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border-color: #D6C7A8 !important;
     color: #111111 !important;
 }
-
-/* Sidebar Recent Chat rows: borderless quiet text rows */
-.recent-chat-row div[data-testid="stButton"] button {
+/* Tertiary buttons in sidebar for inactive Recent chats (borderless left-aligned text) */
+[data-testid="stSidebar"] div[data-testid="stButton"] button[kind="tertiary"] {
     border: none !important;
     background-color: transparent !important;
     color: #A8A29E !important;
     padding: 6px 8px !important;
     font-size: 13px !important;
     font-weight: 400 !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
 }
-.recent-chat-row div[data-testid="stButton"] button:hover {
-    background-color: #2F2F2F !important;
+[data-testid="stSidebar"] div[data-testid="stButton"] button[kind="tertiary"]:hover {
+    background-color: #1F1F1F !important;
     color: #F5F1E8 !important;
 }
-.recent-chat-active div[data-testid="stButton"] button {
+/* Active recent chat (secondary button inside sidebar recent chats) */
+[data-testid="stSidebar"] .active-chat-btn button {
     border: none !important;
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     color: #F5F1E8 !important;
     padding: 6px 8px !important;
     font-size: 13px !important;
     font-weight: 500 !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
 }
 
 /* Popover & Download buttons */
@@ -394,19 +400,19 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border-radius: 8px !important;
     font-size: 13px !important;
     background-color: transparent !important;
-    border: 1px solid #3A3A3A !important;
+    border: 1px solid #2F2F2F !important;
     color: #A8A29E !important;
     padding: 6px 12px !important;
     box-shadow: none !important;
 }
 [data-testid="stPopover"] button:hover,
 [data-testid="stDownloadButton"] button:hover {
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     border-color: #A8A29E !important;
     color: #F5F1E8 !important;
 }
 
-/* Chat Messages: ChatGPT authentic layout */
+/* Chat Messages: ChatGPT authentic layout inside 720px column */
 [data-testid="stChatMessageAvatarUser"],
 [data-testid="stChatMessageAvatarAssistant"] {
     display: none !important;
@@ -416,19 +422,30 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
-    margin-bottom: 20px !important;
+    margin-bottom: 24px !important;
+    width: 100% !important;
 }
-/* User message: right-aligned small rounded bubble (#2F2F2F, max 75%) */
+/* User message: right-aligned compact bubble (#2F2F2F, fit-content, max 70%) */
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+    display: flex !important;
+    justify-content: flex-end !important;
+}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+    flex: 0 1 auto !important;
     margin-left: auto !important;
-    max-width: 75% !important;
+    max-width: 70% !important;
     width: fit-content !important;
     background-color: #2F2F2F !important;
     color: #F5F1E8 !important;
-    border-radius: 16px !important;
-    padding: 12px 16px !important;
+    border-radius: 18px !important;
+    padding: 10px 14px !important;
     font-size: 15px !important;
     line-height: 1.55 !important;
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stMarkdownContainer"],
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stMarkdownContainer"] p {
+    width: fit-content !important;
+    margin: 0 !important;
 }
 /* Assistant message: left-aligned plain text, 15px, line-height 1.6 */
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
@@ -447,15 +464,30 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 }
 [data-testid="stChatMessage"] code {
     color: #D6C7A8 !important;
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     padding: 2px 5px !important;
     border-radius: 4px !important;
+}
+
+/* Tiny muted dot loading indicator (no status text) */
+.loading-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background-color: #A8A29E;
+    opacity: 0.75;
+    animation: pulse-dot 1.2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
 }
 
 /* Quiet text expanders below answers and borderless Settings in sidebar */
 [data-testid="stExpander"] {
     background-color: transparent !important;
-    border: 1px solid #3A3A3A !important;
+    border: 1px solid #2F2F2F !important;
     border-radius: 8px !important;
     box-shadow: none !important;
 }
@@ -481,7 +513,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     font-size: 13px !important;
 }
 [data-testid="stSidebar"] [data-testid="stExpander"] summary:hover {
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     color: #F5F1E8 !important;
 }
 
@@ -509,7 +541,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {
     width: 100% !important;
     background-color: transparent !important;
-    border: 1px solid #3A3A3A !important;
+    border: 1px solid #2F2F2F !important;
     border-radius: 8px !important;
     color: #F5F1E8 !important;
     padding: 8px 12px !important;
@@ -526,26 +558,36 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     color: #F5F1E8 !important;
 }
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button:hover {
-    background-color: #2F2F2F !important;
+    background-color: #1F1F1F !important;
     border-color: #A8A29E !important;
 }
 
-/* Bottom Chat Input (ChatGPT centered 768px pill, 16px bottom padding) */
+/* Bottom Chat Input: centered 720px pill (#1F1F1F, #2F2F2F border, radius 28px, ~56px height) */
 [data-testid="stBottom"], .stBottom {
-    background-color: #212121 !important;
+    background-color: #000000 !important;
     padding: 12px 16px 16px 16px !important;
     border-top: none !important;
 }
-[data-testid="stBottom"] > div {
-    max-width: 768px !important;
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {
+    max-width: 720px !important;
+    width: 100% !important;
     margin: 0 auto !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
     background: transparent !important;
 }
 [data-testid="stChatInput"] {
-    border-radius: 24px !important;
-    background-color: #2F2F2F !important;
-    border: 1px solid #3A3A3A !important;
+    max-width: 720px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    min-height: 56px !important;
+    border-radius: 28px !important;
+    background-color: #1F1F1F !important;
+    border: 1px solid #2F2F2F !important;
     box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
 }
 [data-testid="stChatInput"]:focus-within {
     border-color: #D6C7A8 !important;
@@ -558,11 +600,6 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 [data-testid="stChatInput"] textarea::placeholder {
     color: #A8A29E !important;
 }
-[data-testid="stChatInput"] textarea:disabled {
-    cursor: not-allowed !important;
-    opacity: 0.55 !important;
-}
-/* Send button: small circular light button with dark arrow */
 [data-testid="stChatInput"] button {
     background-color: #F5F1E8 !important;
     color: #111111 !important;
@@ -578,8 +615,8 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #171717; }
-::-webkit-scrollbar-thumb { background: #3A3A3A; border-radius: 999px; }
+::-webkit-scrollbar-track { background: #000000; }
+::-webkit-scrollbar-thumb { background: #2F2F2F; border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: #A8A29E; }
 
 /* Minimal custom typography classes */
@@ -605,7 +642,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 }
 .sb-divider {
     height: 1px;
-    background-color: #3A3A3A;
+    background-color: #2F2F2F;
     margin: 12px 0;
 }
 .sb-muted {
@@ -824,16 +861,25 @@ with st.sidebar:
                 if index_documents(sidebar_upload, api_key):
                     st.rerun()
 
-    # 4. Recent chats section (always visible)
+    # 4. Recent chats section (always visible, plain text, no bullet dots)
     st.markdown("<div class='sb-section'>Recent chats</div>", unsafe_allow_html=True)
     if st.session_state.chat_sessions:
         for sess in reversed(st.session_state.chat_sessions):
             sess_id = sess["id"]
             is_active = sess_id == st.session_state.current_chat_id
-            label = f"• {sess['title']}" if is_active else sess["title"]
-            if st.button(label, key=f"chat_nav_{sess_id}", use_container_width=True):
-                switch_to_chat_state(st.session_state, sess_id)
-                st.rerun()
+            clean_title = re.sub(r"^[•\-·\s]+", "", sess["title"]).strip() or "Untitled chat"
+            btn_type = "secondary" if is_active else "tertiary"
+            if is_active:
+                with st.container():
+                    st.markdown("<div class='active-chat-btn'>", unsafe_allow_html=True)
+                    if st.button(clean_title, key=f"chat_nav_{sess_id}", use_container_width=True, type="secondary"):
+                        switch_to_chat_state(st.session_state, sess_id)
+                        st.rerun()
+                    st.markdown("</div>", unsafe_allow_html=True)
+            else:
+                if st.button(clean_title, key=f"chat_nav_{sess_id}", use_container_width=True, type="tertiary"):
+                    switch_to_chat_state(st.session_state, sess_id)
+                    st.rerun()
     else:
         st.markdown("<div class='sb-muted'>No chats yet</div>", unsafe_allow_html=True)
 
@@ -959,7 +1005,7 @@ for msg_idx, msg in enumerate(st.session_state.messages):
 
 
 # ---------------------------------------------------------------------------
-# Input Handling & Immediate Lockout while Generating
+# Single Bottom Chat Input (Always the Only Input on Screen)
 # ---------------------------------------------------------------------------
 is_busy = st.session_state.get("is_generating", False)
 
@@ -969,8 +1015,8 @@ if st.session_state.get("pending_prompt") and not is_busy:
     st.session_state.pending_prompt = None
 
 typed_input = st.chat_input(
-    "Generating and verifying claims..." if is_busy else "Ask a question about your documents...",
-    disabled=is_busy,
+    "Ask a question about your documents...",
+    key="main_chat_input",
 )
 
 if typed_input:
@@ -992,39 +1038,41 @@ if submitted_text and not is_busy:
 
 
 # ---------------------------------------------------------------------------
-# Assistant Generation Engine (Buffered & Verified Before Display)
+# Assistant Generation Engine (Buffered & Verified Before Display, No Status Text)
 # ---------------------------------------------------------------------------
 if st.session_state.get("is_generating") and st.session_state.get("current_prompt"):
     prompt_to_answer = st.session_state.current_prompt
 
     with st.chat_message("assistant"):
+        dot_slot = st.empty()
+        dot_slot.markdown("<span class='loading-dot'></span>", unsafe_allow_html=True)
+
         sources = []
         retrieved_triples = []
         retrieval_mode = "Direct Response"
 
         if st.session_state.chunks:
-            with st.spinner("Searching documents and verifying claims..."):
-                q_vec = embed_single_query(prompt_to_answer, api_key)
-                top_k = 4
-                candidate_k = top_k * 2 if use_reranker else top_k
-                hits = hybrid_search(
+            q_vec = embed_single_query(prompt_to_answer, api_key)
+            top_k = 4
+            candidate_k = top_k * 2 if use_reranker else top_k
+            hits = hybrid_search(
+                query=prompt_to_answer,
+                query_vec=q_vec,
+                matrix=st.session_state.embeddings,
+                chunks=st.session_state.chunks,
+                bm25_index=st.session_state.bm25_index,
+                k=candidate_k,
+                dense_weight=0.6,
+                sparse_weight=0.4,
+            )
+            if hits:
+                hits, retrieval_mode = rerank_candidates(
                     query=prompt_to_answer,
-                    query_vec=q_vec,
-                    matrix=st.session_state.embeddings,
+                    candidates=hits,
                     chunks=st.session_state.chunks,
-                    bm25_index=st.session_state.bm25_index,
-                    k=candidate_k,
-                    dense_weight=0.6,
-                    sparse_weight=0.4,
+                    top_k=top_k,
+                    use_reranker=use_reranker,
                 )
-                if hits:
-                    hits, retrieval_mode = rerank_candidates(
-                        query=prompt_to_answer,
-                        candidates=hits,
-                        chunks=st.session_state.chunks,
-                        top_k=top_k,
-                        use_reranker=use_reranker,
-                    )
 
             top_cosine = hits[0][2] if hits else 0.0
             if hits and top_cosine >= SIMILARITY_CUTOFF:
@@ -1039,42 +1087,42 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             else:
                 retrieval_mode += " [Low Confidence]"
 
-        with st.spinner("Generating and verifying claims..."):
-            try:
-                stream = generate_grounded_answer_stream(
-                    query=prompt_to_answer,
-                    retrieved_chunks=retrieved_triples,
-                    api_key=api_key,
-                    chat_history=st.session_state.messages[:-1],
-                    active_docs=st.session_state.active_docs,
-                )
-                raw_answer = "".join(chunk for chunk in stream if isinstance(chunk, str)).strip()
-            except Exception:
-                raw_answer = generate_grounded_answer(
-                    query=prompt_to_answer,
-                    retrieved_chunks=retrieved_triples,
-                    api_key=api_key,
-                    chat_history=st.session_state.messages[:-1],
-                    active_docs=st.session_state.active_docs,
-                    verify_citations=False,
-                )
+        try:
+            stream = generate_grounded_answer_stream(
+                query=prompt_to_answer,
+                retrieved_chunks=retrieved_triples,
+                api_key=api_key,
+                chat_history=st.session_state.messages[:-1],
+                active_docs=st.session_state.active_docs,
+            )
+            raw_answer = "".join(chunk for chunk in stream if isinstance(chunk, str)).strip()
+        except Exception:
+            raw_answer = generate_grounded_answer(
+                query=prompt_to_answer,
+                retrieved_chunks=retrieved_triples,
+                api_key=api_key,
+                chat_history=st.session_state.messages[:-1],
+                active_docs=st.session_state.active_docs,
+                verify_citations=False,
+            )
 
-            if not raw_answer or not isinstance(raw_answer, str):
-                raw_answer = IDONTKNOW
+        if not raw_answer or not isinstance(raw_answer, str):
+            raw_answer = IDONTKNOW
 
-            final_answer = raw_answer
-            cit_stats: Dict[str, Any] = {}
-            if retrieved_triples and not raw_answer.startswith(IDONTKNOW):
-                verified_answer, is_grounded, cit_stats = verify_and_filter_citations(
-                    raw_answer,
-                    retrieved_triples,
-                    st.session_state.active_docs,
-                    api_key=api_key,
-                    use_semantic=True,
-                )
-                final_answer = verified_answer
+        final_answer = raw_answer
+        cit_stats: Dict[str, Any] = {}
+        if retrieved_triples and not raw_answer.startswith(IDONTKNOW):
+            verified_answer, is_grounded, cit_stats = verify_and_filter_citations(
+                raw_answer,
+                retrieved_triples,
+                st.session_state.active_docs,
+                api_key=api_key,
+                use_semantic=True,
+            )
+            final_answer = verified_answer
 
-        # Display only the verified final answer
+        # Clear dot indicator and display only the verified final answer
+        dot_slot.empty()
         st.markdown(final_answer)
 
         is_valid_answer = not final_answer.startswith(IDONTKNOW)

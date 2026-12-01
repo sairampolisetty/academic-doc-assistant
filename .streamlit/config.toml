@@ -8,8 +8,8 @@ headless = true
 [theme]
 base = "dark"
 primaryColor = "#D6C7A8"
-backgroundColor = "#212121"
-secondaryBackgroundColor = "#171717"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#000000"
 textColor = "#F5F1E8"
 font = "sans serif"
 

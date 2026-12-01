@@ -34,7 +34,8 @@ Most student RAG projects use naive character splitting and basic single-prompt 
    * The verifier uses Gemini as an LLM-as-judge semantic checker plus deterministic numeric/entity safety checks. It improves auditability but is not a replacement for human review.
    * Streamed answers are buffered and verified *before* display so unverified raw text is never shown to the user.
    * Each claim is classified as `SUPPORTED`, `PARTIALLY_SUPPORTED` (rewritten and re-verified semantically before keeping), `CONTRADICTED`, or `UNSUPPORTED`, with `lexical_fallback` labeled honestly when semantic verification is unavailable.
-   * Extracted verbatim evidence sentences or Markdown table rows are displayed in a collapsible **Claim Evidence** panel in the UI.
+   * Extracted verbatim evidence sentences or Markdown table rows are displayed in a collapsible **Claim Evidence** panel in the UI, with a **"View page evidence"** toggle (powered by `PyMuPDF`) that renders the exact PDF page and highlights the supporting text or table row, plus a **JSON Citation Audit Export** for the latest answer.
+   * The system provides visual page-level evidence grounding for every verified claim.
    * If no supported claims remain, the system abstains with:
      > *"I don't know — that information is not in the uploaded documents."*
 
@@ -69,7 +70,8 @@ This project stands out in **citation auditability and low-cost student deployme
 
 ### 🔍 Honest Limitations
 * **Human Review Still Required:** The verifier uses Gemini as an LLM-as-judge semantic checker plus deterministic numeric/entity safety checks. It improves auditability but is not a replacement for human review.
-* **No Raw Diagram Computer Vision:** While tables are extracted into structured Markdown text and figure captions are tagged (`chunk_type="figure_caption"`), raw raster diagrams (flowcharts, architecture plots) are not yet visually processed by a vision model.
+* **No Raw Diagram Computer Vision:** While tables are extracted into structured Markdown text, figure captions are tagged (`chunk_type="figure_caption"`), and **visual page-level evidence grounding** highlights matched text on rendered PDF pages, raw raster diagrams (flowcharts, architecture plots) are not visually interpreted by a vision model.
+* **Extractable Text Required for Highlighting:** Page evidence highlighting depends on extractable PDF text; scanned PDFs may need OCR, which is not added in this feature.
 * **API Dependency:** Relies on Google Gemini free-tier API for embeddings, generation, and semantic claim verification (falling back to `lexical_fallback` when unavailable) rather than fully offline local SLM weights.
 * **Evaluation Scope:** Multi-document evaluation suite across 5 domain papers (56 questions), evaluating factual, table, conversational, citation, abstention, adversarial, numeric-trap, and table-trap tasks.
 

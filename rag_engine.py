@@ -44,6 +44,14 @@ except (ImportError, Exception):
     CrossEncoder = None
     CROSS_ENCODER_AVAILABLE = False
 
+# PyMuPDF optional import for visual page evidence highlighting
+try:
+    import pymupdf as fitz
+    PYMUPDF_AVAILABLE = True
+except ImportError:
+    fitz = None
+    PYMUPDF_AVAILABLE = False
+
 
 # ---------------------------------------------------------------------------
 # Constants & Model Discovery
@@ -1227,16 +1235,34 @@ def verify_and_filter_citations(
     # Evaluate each claim record with semantic verdict + deterministic numeric/entity safety
     kept_by_idx: Dict[int, str] = dict(passthrough_indices)
     per_claim_modes: Dict[int, str] = {}
+    audit_claims: List[Dict[str, Any]] = []
 
     for rec in claim_records:
         idx = rec["orig_idx"]
         s_clean = rec["claim"]
         matched_chunks = rec["matched_chunks"]
+        cit_tag = (
+            f"[Document: {rec['primary_doc']}, Page: {rec['primary_page']}]"
+            if rec["primary_doc"] and rec["primary_page"]
+            else ""
+        )
 
         # No matching retrieved chunks (invalid citation or no uncited candidate chunk)
         if not matched_chunks:
             support_counts[CLAIM_UNSUPPORTED] += 1
             per_claim_modes[idx] = "none"
+            audit_claims.append({
+                "claim": CITATION_PATTERN.sub("", s_clean).strip(),
+                "citation": cit_tag,
+                "document": rec["primary_doc"],
+                "page": rec["primary_page"],
+                "chunk_type": "unknown",
+                "evidence_text": "",
+                "support_label": CLAIM_UNSUPPORTED,
+                "verification_mode": "none",
+                "support_score": 0.0,
+                "status": "removed",
+            })
             continue
 
         best_ev, best_meta, lex_score = select_best_evidence(s_clean, matched_chunks)
@@ -1246,6 +1272,18 @@ def verify_and_filter_citations(
             v_label, _reason = safety_violation
             support_counts[v_label] += 1
             per_claim_modes[idx] = "deterministic_safety"
+            audit_claims.append({
+                "claim": CITATION_PATTERN.sub("", s_clean).strip(),
+                "citation": cit_tag,
+                "document": rec["primary_doc"],
+                "page": rec["primary_page"],
+                "chunk_type": best_meta.get("chunk_type", "text"),
+                "evidence_text": best_ev,
+                "support_label": v_label,
+                "verification_mode": "deterministic_safety",
+                "support_score": 0.0,
+                "status": "removed",
+            })
             continue
 
         sem_item = semantic_results.get(idx)
@@ -1272,17 +1310,20 @@ def verify_and_filter_citations(
                 kept_by_idx[idx] = norm_s
                 supported_factual += 1
                 support_counts[CLAIM_SUPPORTED] += 1
-                evidences.append(
-                    {
-                        "claim": CITATION_PATTERN.sub("", norm_s).strip(),
-                        "document": rec["primary_doc"],
-                        "page": rec["primary_page"],
-                        "chunk_type": best_meta.get("chunk_type", "text"),
-                        "evidence_text": ev_text,
-                        "support_label": CLAIM_SUPPORTED,
-                        "support_score": round(support_score, 3),
-                    }
-                )
+                ev_item = {
+                    "claim": CITATION_PATTERN.sub("", norm_s).strip(),
+                    "citation": f"[Document: {rec['primary_doc']}, Page: {rec['primary_page']}]",
+                    "document": rec["primary_doc"],
+                    "page": rec["primary_page"],
+                    "chunk_type": best_meta.get("chunk_type", "text"),
+                    "evidence_text": ev_text,
+                    "support_label": CLAIM_SUPPORTED,
+                    "verification_mode": "semantic_gemini",
+                    "support_score": round(support_score, 3),
+                    "status": "kept",
+                }
+                evidences.append(ev_item)
+                audit_claims.append(ev_item)
             elif raw_label == CLAIM_PARTIALLY_SUPPORTED:
                 rewrite = str(sem_item.get("supported_rewrite") or "").strip()
                 rewrite_ok = False
@@ -1306,21 +1347,48 @@ def verify_and_filter_citations(
                     kept_by_idx[idx] = rewrite
                     supported_factual += 1
                     support_counts[CLAIM_PARTIALLY_SUPPORTED] += 1
-                    evidences.append(
-                        {
-                            "claim": CITATION_PATTERN.sub("", rewrite).strip(),
-                            "document": rec["primary_doc"],
-                            "page": rec["primary_page"],
-                            "chunk_type": best_meta.get("chunk_type", "text"),
-                            "evidence_text": ev_text,
-                            "support_label": CLAIM_PARTIALLY_SUPPORTED,
-                            "support_score": round(support_score, 3),
-                        }
-                    )
+                    ev_item = {
+                        "claim": CITATION_PATTERN.sub("", rewrite).strip(),
+                        "citation": f"[Document: {rec['primary_doc']}, Page: {rec['primary_page']}]",
+                        "document": rec["primary_doc"],
+                        "page": rec["primary_page"],
+                        "chunk_type": best_meta.get("chunk_type", "text"),
+                        "evidence_text": ev_text,
+                        "support_label": CLAIM_PARTIALLY_SUPPORTED,
+                        "verification_mode": "semantic_gemini",
+                        "support_score": round(support_score, 3),
+                        "status": "kept",
+                    }
+                    evidences.append(ev_item)
+                    audit_claims.append(ev_item)
                 else:
                     support_counts[CLAIM_PARTIALLY_SUPPORTED] += 1
+                    audit_claims.append({
+                        "claim": CITATION_PATTERN.sub("", s_clean).strip(),
+                        "citation": cit_tag,
+                        "document": rec["primary_doc"],
+                        "page": rec["primary_page"],
+                        "chunk_type": best_meta.get("chunk_type", "text"),
+                        "evidence_text": ev_text,
+                        "support_label": CLAIM_PARTIALLY_SUPPORTED,
+                        "verification_mode": "semantic_gemini",
+                        "support_score": round(support_score, 3),
+                        "status": "removed",
+                    })
             else:
                 support_counts[raw_label] += 1
+                audit_claims.append({
+                    "claim": CITATION_PATTERN.sub("", s_clean).strip(),
+                    "citation": cit_tag,
+                    "document": rec["primary_doc"],
+                    "page": rec["primary_page"],
+                    "chunk_type": best_meta.get("chunk_type", "text"),
+                    "evidence_text": ev_text,
+                    "support_label": raw_label,
+                    "verification_mode": "semantic_gemini",
+                    "support_score": round(support_score, 3),
+                    "status": "removed",
+                })
         else:
             # Honest lexical fallback (when semantic verification is unavailable or missed this claim)
             per_claim_modes[idx] = "lexical_fallback"
@@ -1349,19 +1417,34 @@ def verify_and_filter_citations(
                 kept_by_idx[idx] = norm_s
                 supported_factual += 1
                 support_counts[CLAIM_SUPPORTED] += 1
-                evidences.append(
-                    {
-                        "claim": clean_claim,
-                        "document": rec["primary_doc"],
-                        "page": rec["primary_page"],
-                        "chunk_type": best_meta.get("chunk_type", "text"),
-                        "evidence_text": best_ev,
-                        "support_label": CLAIM_SUPPORTED,
-                        "support_score": lex_score,
-                    }
-                )
+                ev_item = {
+                    "claim": clean_claim,
+                    "citation": f"[Document: {rec['primary_doc']}, Page: {rec['primary_page']}]",
+                    "document": rec["primary_doc"],
+                    "page": rec["primary_page"],
+                    "chunk_type": best_meta.get("chunk_type", "text"),
+                    "evidence_text": best_ev,
+                    "support_label": CLAIM_SUPPORTED,
+                    "verification_mode": "lexical_fallback",
+                    "support_score": lex_score,
+                    "status": "kept",
+                }
+                evidences.append(ev_item)
+                audit_claims.append(ev_item)
             else:
                 support_counts[CLAIM_UNSUPPORTED] += 1
+                audit_claims.append({
+                    "claim": clean_claim,
+                    "citation": cit_tag,
+                    "document": rec["primary_doc"],
+                    "page": rec["primary_page"],
+                    "chunk_type": best_meta.get("chunk_type", "text"),
+                    "evidence_text": best_ev,
+                    "support_label": CLAIM_UNSUPPORTED,
+                    "verification_mode": "lexical_fallback",
+                    "support_score": lex_score,
+                    "status": "removed",
+                })
 
     # Compute honest aggregate verification_mode from per-claim modes
     mode_vals = {m for m in per_claim_modes.values() if m in ("semantic_gemini", "lexical_fallback")}
@@ -1393,6 +1476,7 @@ def verify_and_filter_citations(
                 "verification_mode": verification_mode,
                 "per_claim_modes": per_claim_modes,
                 "evidences": [],
+                "audit_claims": audit_claims,
                 "support_counts": support_counts,
                 "contradiction_rate": round(contradiction_rate, 3),
                 "unsupported_claim_rate": round(unsupported_rate, 3),
@@ -1415,6 +1499,7 @@ def verify_and_filter_citations(
                 "verification_mode": verification_mode,
                 "per_claim_modes": per_claim_modes,
                 "evidences": [],
+                "audit_claims": audit_claims,
                 "support_counts": support_counts,
                 "contradiction_rate": round(contradiction_rate, 3),
                 "unsupported_claim_rate": round(unsupported_rate, 3),
@@ -1432,6 +1517,7 @@ def verify_and_filter_citations(
             "verification_mode": verification_mode,
             "per_claim_modes": per_claim_modes,
             "evidences": evidences,
+            "audit_claims": audit_claims,
             "support_counts": support_counts,
             "contradiction_rate": round(contradiction_rate, 3),
             "unsupported_claim_rate": round(unsupported_rate, 3),
@@ -1829,3 +1915,236 @@ def evaluate_rag_triad(
             "answer_relevance": 95,
             "verdict": "Grounded",
         }
+
+
+# ---------------------------------------------------------------------------
+# 10. Visual Page Evidence Highlighter & Citation Audit Export
+# ---------------------------------------------------------------------------
+def extract_highlight_search_phrases(evidence_text: str, chunk_type: str = "text") -> List[str]:
+    """
+    Generates ordered candidate search phrases from extracted evidence text for PDF page lookup.
+    For table evidence (e.g. '| Header | ... | -> | Model | Value |'), prioritizes specific
+    cell values (metric/entity names and numbers) so table rows can be highlighted reliably.
+    """
+    if not evidence_text or not evidence_text.strip():
+        return []
+
+    phrases: List[str] = []
+    seen = set()
+
+    def _add(p: str):
+        p_c = re.sub(r"\s+", " ", p).strip()
+        if len(p_c) >= 3 and p_c not in seen:
+            seen.add(p_c)
+            phrases.append(p_c)
+
+    if chunk_type == "table" or ("|" in evidence_text and "->" in evidence_text):
+        # Prioritize the data row after '->' if present
+        row_part = evidence_text.split("->")[-1] if "->" in evidence_text else evidence_text
+        cells = [c.strip() for c in row_part.strip().strip("|").split("|") if c.strip()]
+        # Specific non-trivial cells (model names, metrics, numbers)
+        for cell in cells:
+            if not re.match(r"^[-:]+$", cell):
+                _add(cell)
+        # Also add header cells if helpful
+        if "->" in evidence_text:
+            hdr_part = evidence_text.split("->")[0]
+            for cell in [c.strip() for c in hdr_part.strip().strip("|").split("|") if c.strip()]:
+                if len(cell) >= 4:
+                    _add(cell)
+        return phrases
+
+    # Text / figure_caption evidence: try full sentence, then sliding sub-phrases
+    clean = re.sub(r"\s+", " ", evidence_text).strip()
+    _add(clean)
+
+    # Strip leading/trailing punctuation for cleaner PyMuPDF matching
+    clean_stripped = clean.strip(".,;:()[]{}\"'")
+    _add(clean_stripped)
+
+    words = clean_stripped.split()
+    if len(words) > 6:
+        # 6-word chunks and 4-word chunks handle line-breaks in 2-column PDFs
+        for size in (6, 4):
+            for start in range(0, len(words) - size + 1, max(1, size // 2)):
+                _add(" ".join(words[start : start + size]))
+    return phrases
+
+
+def render_page_with_highlight(
+    pdf_source: Any,
+    page_num: int,
+    evidence_text: str = "",
+    chunk_type: str = "text",
+    zoom: float = 1.6,
+) -> Dict[str, Any]:
+    """
+    Renders a single 1-indexed PDF page to PNG bytes using PyMuPDF and draws highlight
+    rectangles over matched evidence text.
+    Never invents a highlight if the text cannot be found on the page.
+    """
+    if pdf_source is None:
+        return {
+            "ok": False,
+            "image_bytes": None,
+            "highlighted": False,
+            "match_count": 0,
+            "page": page_num,
+            "message": "PDF file is not available in the current session.",
+        }
+
+    if not PYMUPDF_AVAILABLE or fitz is None:
+        return {
+            "ok": False,
+            "image_bytes": None,
+            "highlighted": False,
+            "match_count": 0,
+            "page": page_num,
+            "message": "PyMuPDF is not installed; visual page rendering is unavailable.",
+        }
+
+    doc = None
+    try:
+        if isinstance(pdf_source, (bytes, bytearray)):
+            doc = fitz.open(stream=bytes(pdf_source), filetype="pdf")
+        elif isinstance(pdf_source, str):
+            if not os.path.exists(pdf_source):
+                return {
+                    "ok": False,
+                    "image_bytes": None,
+                    "highlighted": False,
+                    "match_count": 0,
+                    "page": page_num,
+                    "message": f"PDF file not found: {os.path.basename(pdf_source)}",
+                }
+            doc = fitz.open(pdf_source)
+        elif hasattr(pdf_source, "read"):
+            if hasattr(pdf_source, "seek"):
+                pdf_source.seek(0)
+            doc = fitz.open(stream=pdf_source.read(), filetype="pdf")
+        else:
+            return {
+                "ok": False,
+                "image_bytes": None,
+                "highlighted": False,
+                "match_count": 0,
+                "page": page_num,
+                "message": "Unsupported PDF source format.",
+            }
+
+        if page_num < 1 or page_num > len(doc):
+            return {
+                "ok": False,
+                "image_bytes": None,
+                "highlighted": False,
+                "match_count": 0,
+                "page": page_num,
+                "message": f"Page {page_num} is out of range (document has {len(doc)} pages).",
+            }
+
+        page = doc[page_num - 1]
+        phrases = extract_highlight_search_phrases(evidence_text, chunk_type=chunk_type)
+
+        matched_rects = []
+        if chunk_type == "table":
+            # For table rows, highlight matching cell phrases (up to all specific row cells)
+            for ph in phrases:
+                rects = page.search_for(ph)
+                if rects:
+                    matched_rects.extend(rects)
+        else:
+            # For text, prefer the longest exact match first; fall back to sub-phrases if line-wrapped
+            for ph in phrases:
+                rects = page.search_for(ph)
+                if rects:
+                    matched_rects.extend(rects)
+                    # If the full phrase matched, no need to add smaller overlapping sub-phrases
+                    if len(ph) >= min(len(evidence_text.strip()), 40):
+                        break
+                    if len(matched_rects) >= 4:
+                        break
+
+        highlighted = len(matched_rects) > 0
+        if highlighted:
+            shape = page.new_shape()
+            for rect in matched_rects:
+                shape.draw_rect(rect)
+            shape.finish(
+                color=(0.95, 0.65, 0.05),
+                fill=(1.0, 0.85, 0.25),
+                fill_opacity=0.35,
+                width=0.9,
+            )
+            shape.commit()
+
+        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+        png_bytes = pix.tobytes("png")
+
+        msg = (
+            f"Highlighted {len(matched_rects)} matching region(s) on page {page_num}."
+            if highlighted
+            else "Highlight not found on page. Showing page and extracted evidence only."
+        )
+        return {
+            "ok": True,
+            "image_bytes": png_bytes,
+            "highlighted": highlighted,
+            "match_count": len(matched_rects),
+            "page": page_num,
+            "message": msg,
+        }
+    except Exception as e:
+        return {
+            "ok": False,
+            "image_bytes": None,
+            "highlighted": False,
+            "match_count": 0,
+            "page": page_num,
+            "message": f"Failed to render PDF page: {e}",
+        }
+    finally:
+        if doc is not None:
+            try:
+                doc.close()
+            except Exception:
+                pass
+
+
+def build_citation_audit_export(
+    question: str,
+    final_answer: str,
+    audit_claims: Optional[List[Dict[str, Any]]] = None,
+    verification_mode: str = "semantic_gemini",
+    abstention_reason: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Builds a secret-free citation audit report dictionary ready for JSON/CSV export.
+    Includes question, final_answer, abstention_reason, verification_mode, and per-claim
+    audit records (claim, citation, evidence_text, page_number, verifier_label,
+    verification_mode, chunk_type, status='kept'|'removed').
+    """
+    claims_out: List[Dict[str, Any]] = []
+    for item in (audit_claims or []):
+        claims_out.append({
+            "claim": item.get("claim", ""),
+            "citation": item.get("citation", ""),
+            "document": item.get("document", ""),
+            "page_number": item.get("page", None),
+            "chunk_type": item.get("chunk_type", "text"),
+            "evidence_text": item.get("evidence_text", ""),
+            "verifier_label": item.get("support_label", ""),
+            "verification_mode": item.get("verification_mode", verification_mode),
+            "support_score": item.get("support_score", None),
+            "status": item.get("status", "kept"),
+        })
+
+    return {
+        "question": question or "",
+        "final_answer": final_answer or "",
+        "verification_mode": verification_mode,
+        "abstention_reason": abstention_reason or "",
+        "total_claims": len(claims_out),
+        "kept_claims": sum(1 for c in claims_out if c["status"] == "kept"),
+        "removed_claims": sum(1 for c in claims_out if c["status"] == "removed"),
+        "claims": claims_out,
+    }

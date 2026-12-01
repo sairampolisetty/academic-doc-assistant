@@ -80,7 +80,8 @@ The **Academic Document Assistant** uses an advanced multi-stage **Hybrid RAG (R
 │   entity safety (buffered BEFORE UI display)      │
 │ • Classifies: SUPPORTED / PARTIAL / CONTRADICTED  │
 │ • Re-verifies PARTIAL rewrites; honest fallback   │
-│ • Extracts verbatim evidence & drops ungrounded   │
+│ • Visual page evidence highlighter (PyMuPDF) +    │
+│   JSON citation audit export                      │
 └───────────────────────────────────────────────────┘
 ```
 
@@ -96,7 +97,7 @@ Our design is positioned alongside *"Multimodal Hybrid Retrieval-Augmented Gener
 | **Visual Elements** | `Qwen2-VL-2B` vision-language model (~1.39 GB VRAM) | Text & Vector Table Extraction to Markdown (`pdfplumber`) + figure caption tagging (`chunk_type="figure_caption"`) |
 | **Compute Requirements** | NVIDIA RTX 4060 Ti with 8 GB VRAM | 100% Free Streamlit Community Cloud (runs within 1GB RAM) |
 | **Reranking Strategy** | Heavy local transformer cross-encoder | Configurable reranker: `CrossEncoder` with fast in-memory token interaction fallback |
-| **Citation Precision** | Document / passage level | **Exact claim-level formatting:** `[Document: filename, Page: N]` on every factual statement |
+| **Citation Precision** | Document / passage level | **Exact claim-level formatting:** `[Document: filename, Page: N]` on every factual statement. The system provides visual page-level evidence grounding for every verified claim. *(Note: highlighting depends on extractable PDF text; scanned PDFs may need OCR, which is not added in this feature.)* |
 | **Hallucination Control**| Model parameters & temperature | **Dual-layer guardrail:** Threshold cutoff (cosine $< 0.38$) + Post-generation claim filtering |
 | **Cost** | Dedicated GPU workstation | **$0.00** (Free Google AI Studio key + Streamlit Community Cloud) |
 

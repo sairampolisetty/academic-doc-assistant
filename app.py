@@ -5,6 +5,7 @@ Left sidebar drawer | Claim-level citations | Anti-hallucination cutoff.
 """
 
 import importlib
+import json
 import os
 import time
 from typing import Any, Dict, List, Tuple
@@ -21,6 +22,7 @@ from rag_engine import (
     IDONTKNOW,
     SIMILARITY_CUTOFF,
     build_bm25_index,
+    build_citation_audit_export,
     chunk_academic_pages,
     embed_single_query,
     embed_texts_batched,
@@ -28,6 +30,7 @@ from rag_engine import (
     generate_grounded_answer,
     generate_grounded_answer_stream,
     hybrid_search,
+    render_page_with_highlight,
     rerank_candidates,
     verify_and_filter_citations,
 )
@@ -66,6 +69,7 @@ def init_state():
         "bm25_index": None,
         "messages": [],
         "active_docs": [],
+        "pdf_store": {},
         "recent_queries": [],
         "pending_prompt": None,
         "current_prompt": None,
@@ -450,12 +454,20 @@ def index_documents(files, key: str) -> bool:
     all_chunks = []
     all_metas = []
     doc_names = []
+    pdf_store = {}
 
     with st.spinner("Indexing document text and tables into hybrid index..."):
         for i, f in enumerate(files):
             name = getattr(f, "name", f"document_{i+1}.pdf")
             doc_names.append(name)
             try:
+                if hasattr(f, "getvalue"):
+                    pdf_store[name] = f.getvalue()
+                elif hasattr(f, "read"):
+                    raw_b = f.read()
+                    if hasattr(f, "seek"):
+                        f.seek(0)
+                    pdf_store[name] = raw_b
                 pages, tables = extract_document_content(f)
             except Exception as e:
                 st.error(f"Failed to read {name}: {e}")
@@ -486,8 +498,72 @@ def index_documents(files, key: str) -> bool:
         st.session_state.embeddings = embeddings
         st.session_state.bm25_index = bm25_idx
         st.session_state.active_docs = doc_names
+        st.session_state.pdf_store = pdf_store
         st.session_state.messages = []
         return True
+
+
+def get_pdf_source(doc_name: str):
+    """Returns PDF bytes from session store or local fallback path if present."""
+    if not doc_name:
+        return None
+    store = st.session_state.get("pdf_store", {})
+    if doc_name in store and store[doc_name]:
+        return store[doc_name]
+    base = os.path.basename(doc_name)
+    for folder in ("sample_docs", "documents"):
+        candidate = os.path.join(os.path.dirname(os.path.abspath(__file__)), folder, base)
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+def render_claim_evidence_panel(evidences: List[Dict[str, Any]], verification_mode: str, msg_key: str):
+    """Renders the Claim Evidence panel with on-demand visual PDF page highlighting."""
+    with st.expander(f"Claim Evidence ({len(evidences)}) • {verification_mode}"):
+        for ev_idx, ev in enumerate(evidences):
+            c_type = ev.get("chunk_type", "text")
+            ev_vmode = ev.get("verification_mode", verification_mode)
+            score_str = f" • score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
+            doc_name = ev.get("document", "")
+            page_num = ev.get("page", 1)
+            st.markdown(
+                f"**{ev.get('support_label', 'SUPPORTED')}** — "
+                f"`[Document: {doc_name}, Page: {page_num}]` "
+                f"*(type: {c_type} • {ev_vmode}{score_str})*"
+            )
+            st.markdown(f"> **Claim:** {ev.get('claim', '')}")
+            st.caption(f"Evidence: {ev.get('evidence_text', '')[:320]}")
+
+            show_page = st.toggle(
+                "📄 View page evidence",
+                value=False,
+                key=f"view_pg_{msg_key}_{ev_idx}",
+            )
+            if show_page:
+                pdf_src = get_pdf_source(doc_name)
+                if pdf_src is None:
+                    st.info(f"PDF file for '{doc_name}' is not available in the current session.")
+                else:
+                    render_res = render_page_with_highlight(
+                        pdf_src,
+                        int(page_num) if page_num else 1,
+                        evidence_text=ev.get("evidence_text", ""),
+                        chunk_type=c_type,
+                    )
+                    if render_res["ok"] and render_res["image_bytes"]:
+                        if not render_res["highlighted"]:
+                            st.warning(render_res["message"])
+                        else:
+                            st.caption(render_res["message"])
+                        st.image(
+                            render_res["image_bytes"],
+                            caption=f"{doc_name} — Page {page_num}",
+                            use_container_width=True,
+                        )
+                    else:
+                        st.warning(render_res["message"])
+            st.divider()
 
 
 def load_sample_document(key: str) -> bool:
@@ -765,7 +841,11 @@ if not st.session_state.messages and not st.session_state.get("is_generating"):
 
 
 # Render Conversation Messages
-for msg in st.session_state.messages:
+last_assistant_idx = max(
+    (i for i, m in enumerate(st.session_state.messages) if m.get("role") == "assistant"),
+    default=-1,
+)
+for msg_idx, msg in enumerate(st.session_state.messages):
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         if msg["role"] == "assistant":
@@ -773,18 +853,7 @@ for msg in st.session_state.messages:
                 st.caption(f"🛡️ {msg['abstention_reason']}")
             if msg.get("evidences"):
                 v_mode = msg.get("verification_mode", "semantic")
-                with st.expander(f"Claim Evidence ({len(msg['evidences'])}) • {v_mode}"):
-                    for ev in msg["evidences"]:
-                        c_type = ev.get("chunk_type", "text")
-                        score_str = f" • score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
-                        st.markdown(
-                            f"**{ev.get('support_label', 'SUPPORTED')}** — "
-                            f"`[Document: {ev.get('document')}, Page: {ev.get('page')}]` "
-                            f"*(type: {c_type}{score_str})*"
-                        )
-                        st.markdown(f"> **Claim:** {ev.get('claim', '')}")
-                        st.caption(f"Evidence: {ev.get('evidence_text', '')[:320]}")
-                        st.divider()
+                render_claim_evidence_panel(msg["evidences"], v_mode, f"hist_{msg_idx}")
             if msg.get("sources"):
                 ret_mode_str = f" • {msg['retrieval_mode']}" if msg.get("retrieval_mode") else ""
                 with st.expander(f"Verified Sources ({len(msg['sources'])}){ret_mode_str}"):
@@ -793,6 +862,21 @@ for msg in st.session_state.messages:
                         st.markdown(f"**{meta['doc']}** (Page {meta['page']}){badge} — *Relevance: {cos_score:.2f}*")
                         st.caption(text[:300] + ("..." if len(text) > 300 else ""))
                         st.divider()
+            if msg_idx == last_assistant_idx and (msg.get("audit_claims") is not None or msg.get("abstention_reason")):
+                audit_payload = build_citation_audit_export(
+                    question=msg.get("question", ""),
+                    final_answer=msg.get("content", ""),
+                    audit_claims=msg.get("audit_claims", msg.get("evidences", [])),
+                    verification_mode=msg.get("verification_mode", "semantic_gemini"),
+                    abstention_reason=msg.get("abstention_reason"),
+                )
+                st.download_button(
+                    label="📥 Export Citation Audit (JSON)",
+                    data=json.dumps(audit_payload, indent=2),
+                    file_name="citation_audit_report.json",
+                    mime="application/json",
+                    key=f"export_audit_{msg_idx}",
+                )
 
 
 # ---------------------------------------------------------------------------
@@ -919,24 +1003,14 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
             or ("No supported evidence found in the uploaded documents." if not is_valid_answer else None)
         )
         evidences = cit_stats.get("evidences", []) if is_valid_answer else []
+        audit_claims = cit_stats.get("audit_claims", evidences)
         verification_mode = cit_stats.get("verification_mode", "semantic_gemini")
 
         if abstention_reason:
             st.caption(f"🛡️ {abstention_reason}")
 
         if evidences and is_valid_answer:
-            with st.expander(f"Claim Evidence ({len(evidences)}) • {verification_mode}"):
-                for ev in evidences:
-                    c_type = ev.get("chunk_type", "text")
-                    score_str = f" • score {ev['support_score']:.2f}" if ev.get("support_score") is not None else ""
-                    st.markdown(
-                        f"**{ev.get('support_label', 'SUPPORTED')}** — "
-                        f"`[Document: {ev.get('document')}, Page: {ev.get('page')}]` "
-                        f"*(type: {c_type}{score_str})*"
-                    )
-                    st.markdown(f"> **Claim:** {ev.get('claim', '')}")
-                    st.caption(f"Evidence: {ev.get('evidence_text', '')[:320]}")
-                    st.divider()
+            render_claim_evidence_panel(evidences, verification_mode, "live")
 
         if sources and is_valid_answer:
             with st.expander(f"Verified Sources ({len(sources)}) • {retrieval_mode}"):
@@ -946,13 +1020,15 @@ if st.session_state.get("is_generating") and st.session_state.get("current_promp
                     st.caption(text[:300] + ("..." if len(text) > 300 else ""))
                     st.divider()
 
-        # Save assistant message
+        # Save assistant message (backward-compatible extension)
         st.session_state.messages.append({
             "role": "assistant",
             "content": final_answer,
             "sources": sources if is_valid_answer else [],
             "retrieval_mode": retrieval_mode,
             "evidences": evidences,
+            "audit_claims": audit_claims,
+            "question": prompt_to_answer,
             "verification_mode": verification_mode,
             "abstention_reason": abstention_reason,
         })

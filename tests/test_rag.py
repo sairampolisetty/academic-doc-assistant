@@ -17,9 +17,11 @@ import rag_engine
 from rag_engine import (
     IDONTKNOW,
     SIMILARITY_CUTOFF,
+    build_citation_audit_export,
     chunk_academic_pages,
     compute_cosine_similarity,
     recursive_split_text,
+    render_page_with_highlight,
     rerank_candidates,
     table_to_markdown,
     verify_and_filter_citations,
@@ -492,6 +494,98 @@ class TestRAGEngine(unittest.TestCase):
         self.assertEqual(metrics["verification_mode"], "semantic_gemini_with_lexical_fallback")
         self.assertEqual(metrics["per_claim_modes"][0], "semantic_gemini")
         self.assertEqual(metrics["per_claim_modes"][1], "lexical_fallback")
+
+    def test_page_rendering_and_evidence_highlight_found(self):
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sample_pdf = os.path.join(root_dir, "sample_docs", "attention_mechanism_study.pdf")
+        self.assertTrue(os.path.exists(sample_pdf))
+
+        # Text evidence found & highlighted
+        res_text = render_page_with_highlight(
+            sample_pdf,
+            page_num=1,
+            evidence_text="Scaled Cosine Attention",
+            chunk_type="text",
+        )
+        self.assertTrue(res_text["ok"])
+        self.assertTrue(res_text["highlighted"])
+        self.assertGreaterEqual(res_text["match_count"], 1)
+        self.assertTrue(res_text["image_bytes"].startswith(b"\x89PNG"))
+
+        # Table evidence found & highlighted
+        res_table = render_page_with_highlight(
+            sample_pdf,
+            page_num=1,
+            evidence_text="| Model | BLEU | Speedup | -> | Scaled Cosine Attention | 28.4 | 1.18x |",
+            chunk_type="table",
+        )
+        self.assertTrue(res_table["ok"])
+        self.assertTrue(res_table["highlighted"])
+        self.assertGreaterEqual(res_table["match_count"], 1)
+
+    def test_page_rendering_evidence_not_found_fallback(self):
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sample_pdf = os.path.join(root_dir, "sample_docs", "attention_mechanism_study.pdf")
+        res = render_page_with_highlight(
+            sample_pdf,
+            page_num=1,
+            evidence_text="This completely nonexistent phrase xyzzy98765 is nowhere on page 1.",
+            chunk_type="text",
+        )
+        self.assertTrue(res["ok"])
+        self.assertFalse(res["highlighted"])
+        self.assertEqual(res["match_count"], 0)
+        self.assertEqual(res["message"], "Highlight not found on page. Showing page and extracted evidence only.")
+        self.assertTrue(res["image_bytes"].startswith(b"\x89PNG"))
+
+    def test_page_rendering_missing_pdf_fallback(self):
+        res_none = render_page_with_highlight(None, page_num=1, evidence_text="test")
+        self.assertFalse(res_none["ok"])
+        self.assertIsNone(res_none["image_bytes"])
+
+        res_missing = render_page_with_highlight("nonexistent_file_12345.pdf", page_num=1, evidence_text="test")
+        self.assertFalse(res_missing["ok"])
+        self.assertIsNone(res_missing["image_bytes"])
+
+    def test_citation_audit_export_fields(self):
+        retrieved = [
+            (
+                "Scaled Cosine Attention achieved a BLEU score of 28.4.",
+                {"doc": "study.pdf", "page": 1, "chunk_type": "table"},
+                0.9,
+            )
+        ]
+        answer = (
+            "Scaled Cosine Attention achieved a BLEU score of 28.4 [Document: study.pdf, Page: 1]. "
+            "Brazil won the 1994 FIFA World Cup [Document: study.pdf, Page: 1]."
+        )
+        verified_text, _, stats = verify_and_filter_citations(
+            answer, retrieved, ["study.pdf"], use_semantic=False
+        )
+        audit = build_citation_audit_export(
+            question="What BLEU score did Scaled Cosine Attention achieve?",
+            final_answer=verified_text,
+            audit_claims=stats["audit_claims"],
+            verification_mode=stats["verification_mode"],
+            abstention_reason=stats.get("abstention_reason"),
+        )
+        self.assertEqual(audit["question"], "What BLEU score did Scaled Cosine Attention achieve?")
+        self.assertEqual(audit["final_answer"], verified_text)
+        self.assertEqual(audit["kept_claims"], 1)
+        self.assertEqual(audit["removed_claims"], 1)
+        self.assertEqual(len(audit["claims"]), 2)
+        for c in audit["claims"]:
+            for req_key in (
+                "claim",
+                "citation",
+                "evidence_text",
+                "page_number",
+                "verifier_label",
+                "verification_mode",
+                "status",
+            ):
+                self.assertIn(req_key, c)
+        self.assertNotIn("api_key", str(audit).lower())
 
 
 if __name__ == "__main__":

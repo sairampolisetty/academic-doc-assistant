@@ -220,20 +220,20 @@ header[data-testid="stHeader"],
     margin-top: 0 !important;
 }
 
-/* Full-width Chat Area (24px top padding, 32px side padding on desktop, 16px on mobile) */
+/* Centered Chat Column (max-width 768px, 24px top/side padding, 16px side padding on mobile) */
 .stMainBlockContainer,
 [data-testid="stMainBlockContainer"],
 div.block-container,
 .stMain .block-container,
 section.stMain .block-container,
 .main .block-container {
-    max-width: 100% !important;
+    max-width: 768px !important;
     width: 100% !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     padding-top: 24px !important;
     padding-bottom: 104px !important;
-    padding-left: 32px !important;
-    padding-right: 32px !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
     background-color: #000000 !important;
 }
 @media (max-width: 768px) {
@@ -583,25 +583,27 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border-color: #A8A29E !important;
 }
 
-/* Bottom Chat Input: full-width clean pill matching main chat area */
+/* Bottom Chat Input: centered 768px pill matching chat column */
 [data-testid="stBottom"], .stBottom {
     background-color: #000000 !important;
-    padding: 12px 32px 16px 32px !important;
+    padding: 12px 0 16px 0 !important;
     border-top: none !important;
-}
-@media (max-width: 768px) {
-    [data-testid="stBottom"], .stBottom {
-        padding: 12px 16px 16px 16px !important;
-    }
 }
 [data-testid="stBottom"] > div,
 [data-testid="stBottomBlockContainer"] {
-    max-width: 100% !important;
+    max-width: 768px !important;
     width: 100% !important;
-    margin: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    margin: 0 auto !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
     background: transparent !important;
+}
+@media (max-width: 768px) {
+    [data-testid="stBottom"] > div,
+    [data-testid="stBottomBlockContainer"] {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
 }
 [data-testid="stChatInput"] {
     max-width: 100% !important;

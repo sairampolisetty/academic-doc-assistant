@@ -440,7 +440,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
     flex: 0 1 auto !important;
-    margin-left: auto !important;
+    margin: 0 0 0 auto !important;
     max-width: 70% !important;
     width: fit-content !important;
     background-color: #2F2F2F !important;
@@ -458,6 +458,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 /* Assistant message: left-aligned plain text, 15px, line-height 1.6 */
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
     width: 100% !important;
+    margin: 0 !important;
     background: transparent !important;
     color: #F5F1E8 !important;
     padding: 0 !important;

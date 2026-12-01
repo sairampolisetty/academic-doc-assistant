@@ -280,14 +280,27 @@ section[data-testid="stSidebar"] {
 }
 [data-testid="stSidebarContent"],
 .stSidebarContent {
-    padding: 16px 12px !important;
+    padding: 16px !important;
     margin-top: 0 !important;
 }
 [data-testid="stSidebarUserContent"] {
     padding-top: 0 !important;
+    margin-top: 0 !important;
 }
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
     gap: 8px !important;
+}
+[data-testid="stSidebar"] .stElementContainer,
+[data-testid="stSidebar"] [data-testid="stElementContainer"] {
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
 }
 
 /* Expand sidebar button when collapsed */
@@ -439,7 +452,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border-radius: 4px !important;
 }
 
-/* Quiet text expanders below answers and in sidebar */
+/* Quiet text expanders below answers and borderless Settings in sidebar */
 [data-testid="stExpander"] {
     background-color: transparent !important;
     border: 1px solid #3A3A3A !important;
@@ -454,23 +467,67 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 [data-testid="stExpander"] summary:hover {
     color: #F5F1E8 !important;
 }
-
-/* File Uploader in Sidebar */
-[data-testid="stFileUploader"] {
-    padding: 0 !important;
-    margin: 0 !important;
-}
-[data-testid="stFileUploader"] section {
-    background-color: #212121 !important;
-    border: 1px dashed #3A3A3A !important;
-    border-radius: 8px !important;
-    padding: 8px 12px !important;
-    min-height: unset !important;
+[data-testid="stSidebar"] [data-testid="stExpander"],
+[data-testid="stSidebar"] [data-testid="stExpander"] details {
+    background-color: transparent !important;
+    border: none !important;
     box-shadow: none !important;
 }
-[data-testid="stFileUploader"] section small {
+[data-testid="stSidebar"] [data-testid="stExpander"] summary {
+    padding: 6px 8px !important;
+    border: none !important;
+    border-radius: 8px !important;
     color: #A8A29E !important;
-    font-size: 11px !important;
+    font-size: 13px !important;
+}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary:hover {
+    background-color: #2F2F2F !important;
+    color: #F5F1E8 !important;
+}
+
+/* File Uploader in Sidebar: clean full-width outline button, no dashed box, no 200MB text */
+[data-testid="stSidebar"] [data-testid="stFileUploader"] {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section,
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    box-shadow: none !important;
+    display: block !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"],
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section small {
+    display: none !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {
+    width: 100% !important;
+    background-color: transparent !important;
+    border: 1px solid #3A3A3A !important;
+    border-radius: 8px !important;
+    color: #F5F1E8 !important;
+    padding: 8px 12px !important;
+    font-size: 0 !important;
+    line-height: 1.4 !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    box-shadow: none !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button::after {
+    content: "Upload PDF";
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #F5F1E8 !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button:hover {
+    background-color: #2F2F2F !important;
+    border-color: #A8A29E !important;
 }
 
 /* Bottom Chat Input (ChatGPT centered 768px pill, 16px bottom padding) */
@@ -527,30 +584,36 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 
 /* Minimal custom typography classes */
 .sb-brand {
+    display: block;
     font-size: 15px;
     font-weight: 600;
     color: #F5F1E8;
-    padding: 4px 28px 12px 2px;
+    padding: 4px 32px 12px 2px;
+    line-height: 20px;
     letter-spacing: -0.01em;
 }
 .sb-section {
+    display: block;
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: #A8A29E;
-    margin-top: 8px;
-    margin-bottom: 4px;
+    line-height: 16px;
+    margin-top: 20px;
+    margin-bottom: 8px;
 }
 .sb-divider {
     height: 1px;
     background-color: #3A3A3A;
-    margin: 8px 0;
+    margin: 12px 0;
 }
 .sb-muted {
+    display: block;
     font-size: 12px;
     color: #A8A29E;
-    line-height: 1.4;
+    line-height: 18px;
+    margin-bottom: 8px;
 }
 .empty-state {
     text-align: center;
@@ -707,24 +770,25 @@ def render_claim_evidence_panel(evidences: List[Dict[str, Any]], verification_mo
 
 
 # ---------------------------------------------------------------------------
-# Sidebar (260px, #171717, Clean Text Controls)
+# Sidebar (260px, #171717, Clean ChatGPT Structure)
 # ---------------------------------------------------------------------------
 use_reranker = True
 with st.sidebar:
+    # 1. Brand
     st.markdown("<div class='sb-brand'>Academic Document Assistant</div>", unsafe_allow_html=True)
 
+    # 2. New chat button
     if st.button("New chat", use_container_width=True, type="primary"):
         start_new_chat_state(st.session_state)
         st.rerun()
 
-    st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
-    st.markdown("<div class='sb-section'>Documents</div>", unsafe_allow_html=True)
-
+    # 3. Documents section (normal flow, no divider cutting through text)
     if st.session_state.active_docs:
         doc_name = st.session_state.active_docs[0]
         short_name = doc_name[:28] + ("..." if len(doc_name) > 28 else "")
         st.markdown(
-            f"<div style='font-size:13px;color:#F5F1E8;font-weight:500;'>{short_name}</div>"
+            f"<div class='sb-section'>Documents</div>"
+            f"<div style='display:block;font-size:13px;color:#F5F1E8;font-weight:500;line-height:18px;margin-bottom:4px;'>{short_name}</div>"
             f"<div class='sb-muted'>{len(st.session_state.chunks)} passages indexed</div>",
             unsafe_allow_html=True,
         )
@@ -736,7 +800,11 @@ with st.sidebar:
                 if index_documents(switch_files, api_key):
                     st.rerun()
     else:
-        st.markdown("<div class='sb-muted'>No document loaded.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='sb-section'>Documents</div>"
+            "<div class='sb-muted'>No document loaded.</div>",
+            unsafe_allow_html=True,
+        )
         if st.button("Load sample paper", use_container_width=True):
             if not api_key:
                 st.error("Please configure your API key first.")
@@ -756,22 +824,21 @@ with st.sidebar:
                 if index_documents(sidebar_upload, api_key):
                     st.rerun()
 
-    # Recent Chats (one item per conversation)
+    # 4. Recent chats section (always visible)
+    st.markdown("<div class='sb-section'>Recent chats</div>", unsafe_allow_html=True)
     if st.session_state.chat_sessions:
-        st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
-        st.markdown("<div class='sb-section'>Recent chats</div>", unsafe_allow_html=True)
         for sess in reversed(st.session_state.chat_sessions):
             sess_id = sess["id"]
             is_active = sess_id == st.session_state.current_chat_id
-            row_cls = "recent-chat-active" if is_active else "recent-chat-row"
-            st.markdown(f"<div class='{row_cls}'>", unsafe_allow_html=True)
-            if st.button(sess["title"], key=f"chat_nav_{sess_id}", use_container_width=True):
+            label = f"• {sess['title']}" if is_active else sess["title"]
+            if st.button(label, key=f"chat_nav_{sess_id}", use_container_width=True):
                 switch_to_chat_state(st.session_state, sess_id)
                 st.rerun()
-            st.markdown("</div>", unsafe_allow_html=True)
+    else:
+        st.markdown("<div class='sb-muted'>No chats yet</div>", unsafe_allow_html=True)
 
-    st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
-
+    # 5. Settings section at bottom area
+    st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
     with st.expander("Settings"):
         use_reranker = st.toggle(
             "Use reranker",

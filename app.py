@@ -484,7 +484,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     50% { opacity: 1; }
 }
 
-/* Quiet text expanders below answers and borderless Settings in sidebar */
+/* Quiet text expanders below answers and clean Settings border in sidebar */
 [data-testid="stExpander"] {
     background-color: transparent !important;
     border: 1px solid #2F2F2F !important;
@@ -499,14 +499,20 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
 [data-testid="stExpander"] summary:hover {
     color: #F5F1E8 !important;
 }
-[data-testid="stSidebar"] [data-testid="stExpander"],
+[data-testid="stSidebar"] [data-testid="stExpander"] {
+    background-color: transparent !important;
+    border: 1px solid #2F2F2F !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    width: 100% !important;
+}
 [data-testid="stSidebar"] [data-testid="stExpander"] details {
     background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
 }
 [data-testid="stSidebar"] [data-testid="stExpander"] summary {
-    padding: 6px 8px !important;
+    padding: 10px 12px !important;
     border: none !important;
     border-radius: 8px !important;
     color: #A8A29E !important;
@@ -517,7 +523,7 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     color: #F5F1E8 !important;
 }
 
-/* File Uploader in Sidebar: clean full-width outline button, no dashed box, no 200MB text */
+/* File Uploader in Sidebar: single clean "Upload PDF" outline button, no duplicate label */
 [data-testid="stSidebar"] [data-testid="stFileUploader"] {
     padding: 0 !important;
     margin: 0 !important;
@@ -548,21 +554,27 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     font-size: 0 !important;
     line-height: 1.4 !important;
     text-align: left !important;
+    display: flex !important;
+    align-items: center !important;
     justify-content: flex-start !important;
     box-shadow: none !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button > * {
+    display: none !important;
 }
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button::after {
     content: "Upload PDF";
     font-size: 13px !important;
     font-weight: 500 !important;
     color: #F5F1E8 !important;
+    display: inline-block !important;
 }
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button:hover {
     background-color: #1F1F1F !important;
     border-color: #A8A29E !important;
 }
 
-/* Bottom Chat Input: centered 720px pill (#1F1F1F, #2F2F2F border, radius 28px, ~56px height) */
+/* Bottom Chat Input: single clean 720px pill (#1F1F1F, #2F2F2F border, radius 28px, ~56px height) */
 [data-testid="stBottom"], .stBottom {
     background-color: #000000 !important;
     padding: 12px 16px 16px 16px !important;
@@ -586,29 +598,65 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     background-color: #1F1F1F !important;
     border: 1px solid #2F2F2F !important;
     box-shadow: none !important;
-    display: flex !important;
-    align-items: center !important;
+    display: block !important;
+    padding: 0 !important;
 }
 [data-testid="stChatInput"]:focus-within {
     border-color: #D6C7A8 !important;
     box-shadow: none !important;
 }
+[data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] > div > div {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInput"] [data-baseweb="textarea"],
+[data-testid="stChatInput"] [data-baseweb="base-input"] {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
 [data-testid="stChatInput"] textarea {
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     color: #F5F1E8 !important;
     font-size: 15px !important;
+    line-height: 1.4 !important;
+    padding: 14px 8px 14px 20px !important;
 }
 [data-testid="stChatInput"] textarea::placeholder {
     color: #A8A29E !important;
 }
-[data-testid="stChatInput"] button {
+[data-testid="stChatInput"] button,
+[data-testid="stChatInputSubmitButton"] {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    margin-right: 8px !important;
+    flex-shrink: 0 !important;
     background-color: #F5F1E8 !important;
     color: #111111 !important;
     border-radius: 999px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
-[data-testid="stChatInput"] button:hover {
+[data-testid="stChatInput"] button:hover,
+[data-testid="stChatInputSubmitButton"]:hover {
     background-color: #D6C7A8 !important;
 }
-[data-testid="stChatInput"] button svg {
+[data-testid="stChatInput"] button svg,
+[data-testid="stChatInputSubmitButton"] svg {
     fill: #111111 !important;
     color: #111111 !important;
 }

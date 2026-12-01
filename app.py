@@ -220,21 +220,29 @@ header[data-testid="stHeader"],
     margin-top: 0 !important;
 }
 
-/* Centered Chat Column (720px max-width, 24px top padding) */
+/* Full-width Chat Area (24px top padding, 32px side padding on desktop, 16px on mobile) */
 .stMainBlockContainer,
 [data-testid="stMainBlockContainer"],
 div.block-container,
 .stMain .block-container,
 section.stMain .block-container,
 .main .block-container {
-    max-width: 720px !important;
+    max-width: 100% !important;
     width: 100% !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     padding-top: 24px !important;
     padding-bottom: 104px !important;
-    padding-left: 16px !important;
-    padding-right: 16px !important;
+    padding-left: 32px !important;
+    padding-right: 32px !important;
     background-color: #000000 !important;
+}
+@media (max-width: 768px) {
+    .stMainBlockContainer,
+    [data-testid="stMainBlockContainer"],
+    div.block-container {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
 }
 
 [data-testid="stVerticalBlock"] {
@@ -574,25 +582,30 @@ div[data-testid="stButton"] button[kind="primary"]:hover {
     border-color: #A8A29E !important;
 }
 
-/* Bottom Chat Input: single clean 720px pill (#1F1F1F, #2F2F2F border, radius 28px, ~56px height) */
+/* Bottom Chat Input: full-width clean pill matching main chat area */
 [data-testid="stBottom"], .stBottom {
     background-color: #000000 !important;
-    padding: 12px 16px 16px 16px !important;
+    padding: 12px 32px 16px 32px !important;
     border-top: none !important;
+}
+@media (max-width: 768px) {
+    [data-testid="stBottom"], .stBottom {
+        padding: 12px 16px 16px 16px !important;
+    }
 }
 [data-testid="stBottom"] > div,
 [data-testid="stBottomBlockContainer"] {
-    max-width: 720px !important;
+    max-width: 100% !important;
     width: 100% !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
     background: transparent !important;
 }
 [data-testid="stChatInput"] {
-    max-width: 720px !important;
+    max-width: 100% !important;
     width: 100% !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     min-height: 56px !important;
     border-radius: 28px !important;
     background-color: #1F1F1F !important;
